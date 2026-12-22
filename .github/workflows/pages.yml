@@ -1,0 +1,43 @@
+name: HALUU OS
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # 05:03, 13:03, 18:03 in Vietnam
+    - cron: '3 22,6,11 * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Collect and validate the public activity calendar
+        run: |
+          for delay in 0 10 30; do
+            sleep "$delay"
+            python3 scripts/collect.py && exit 0
+          done
+          echo "::warning::Public calendar unavailable. Using the dated fallback."
+      - name: Prepare site and current profile artwork
+        run: |
+          python3 scripts/render.py
+          mkdir _site
+          cp -r index.html *.css *.js art fonts media live _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

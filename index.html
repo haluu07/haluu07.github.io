@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HALUU OS · Lưu Thế Hà</title>
+<meta name="theme-color" content="#08132c">
+<meta name="description" content="Portfolio của Lưu Thế Hà, lập trình viên tại Thái Nguyên. Dự án AI, phần mềm và thành phố 3D từ hoạt động GitHub.">
+<meta property="og:title" content="HALUU OS · Lưu Thế Hà">
+<meta property="og:image" content="https://haluu07.github.io/art/cover.jpg">
+<meta property="og:description" content="Explore the projects, skills and 3D GitHub city of @haluu07.">
+<link rel="icon" href="art/logo.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="panels.css"><script type=module src="app.js"></script>
+</head>
+<body>
+<main id="desktop">
+  <div id="view" aria-hidden="true"><div class="world"></div><div class="mist"></div><canvas id="sky"></canvas></div>
+  <header>
+    <a href="#" id="brand"><img width="33" src="art/logo.svg" alt="">HALUU<span>OS</span></a>
+    <div class="tools">
+      <button id="sound"></button><button id="motion"></button><button id="theme"></button>
+      <span class="divider"></span><button id="language">VI</button>
+      <span class="divider"></span><time title="UTC+7"></time>
+    </div>
+  </header>
+  <section class="welcome">
+    <div class="locator"><span class="led"></span><span id="where">THÁI NGUYÊN, VIỆT NAM</span></div>
+    <h1>Lưu Thế Hà<span>.</span></h1>
+    <div class="line"><span>›</span><span id="role">Software Developer</span><i></i></div>
+    <p id="intro">Mình phát triển backend, ứng dụng AI và hệ thống đa tác tử.</p>
+    <div class="actions">
+      <a href="#projects" id="launch" class="primary">Dự án</a>
+      <a href="https://github.com/haluu07" id="github" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </section>
+  <div id="companion">
+    <button id="bot" aria-expanded="false">
+      <span class="hovercraft"><img src="art/bot.svg" alt=""><span class="eyes"></span></span>
+      <span class="shadow"></span><span class="chatmark" aria-hidden="true">•••</span>
+    </button>
+    <aside hidden id="chat"></aside>
+  </div>
+  <nav id="dock"></nav>
+  <noscript><a href="https://github.com/haluu07">Xem hồ sơ GitHub · View profile</a></noscript>
+</main>
+<dialog aria-labelledby="title">
+  <div class="bar"><img id="appIcon" alt=""><h2 id="title"></h2><div class="tools"><button id="expand"></button><button id="close"></button></div></div>
+  <div id="content"></div>
+</dialog>
+</body></html>
+
+
