@@ -31,10 +31,10 @@ const flight = (() => {
     w = layer.clientWidth
     h = layer.clientHeight
     r = min(w * .258, h * .18, 172)
+    layer.style.setProperty('--radius', r + 'px')
     const ratio = min(devicePixelRatio, 1.6)
-    canvas.width = w * ratio
-    canvas.height = h * ratio
-    ctx.setTransform(ratio, 0, 0, ratio, w / 2, h * .412)
+    canvas.width = Math.round(w * ratio)
+    canvas.height = Math.round(h * ratio)
   }
 
   function glow(x, y, radius, color, stretch = 1) {
@@ -100,8 +100,12 @@ const flight = (() => {
   }
 
   function draw(time, p, jump) {
-    ctx.clearRect(-w/2, -h*.412, w, h)
+    if (!w || !h) return
+    // Clear the full bitmap before moving the origin in CSS pixels.
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.save()
+    ctx.scale(canvas.width / w, canvas.height / h)
+    ctx.translate(w / 2, h * .412)
     ctx.globalCompositeOperation = 'lighter'
     const speed = time * .00016 + jump * .86
     for (const [a,b,f] of stars) {

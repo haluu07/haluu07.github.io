@@ -6,7 +6,6 @@
   color:#edf6ff;
   background:radial-gradient(ellipse at 50% 41%,#0b1c53, #050916 47%, #010209 86%);
   cursor:pointer;
-  --radius:min(25.8vw,18dvh,172px);
 }
 #flight canvas{position:absolute;inset:0;width:100%;height:100%}
 .signature {
