@@ -12,7 +12,7 @@ function mountCity(root,{days,total,active,best},t,isMoving){
  const peak=cells.reduce((a,b)=>a.n>b.n?a:b)
  let angle=-.62,elevation=.48,zoom=1,w,h,drag=null,chosen=peak,points=[],frame,progress=1
  const clamp=(v,min,max)=>Math.max(min,Math.min(v,max))
- const colors=[['#1c3654','#142642','#10203c'],['#53c3d9','#267797','#124369'],['#6efad6','#1fad99','#147781'],['#a5adff','#665fda','#3f449b'],['#ffd688','#e97356','#ad4458']]
+ const colors=[['#49372f','#35241e','#211915'],['#ea7949','#b6502d','#752c19'],['#ff9856','#ef602b','#ab3620'],['#ffd596','#e49944','#b15020'],['#fff5c0','#fdc273','#d88435']]
  function draw(){
   g.clearRect(0,0,w,h)
   const ca=Math.cos(angle),sa=Math.sin(angle),sz=zoom*Math.min(w/30,h/20),y0=h*.575

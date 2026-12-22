@@ -72,21 +72,21 @@ const flight = (() => {
     const top = face(3), bottom = face(-3)
     ctx.lineJoin = 'round'
     ctx.lineWidth = .85
-    fill(bottom, '#13296b', '#548bff')
+    fill(bottom, '#6b2913', '#ff8b54')
     bottom.forEach((point, i) => {
       const j = (i + 1) % top.length
       const edge = ctx.createLinearGradient(...point, ...top[j])
-      edge.addColorStop(0, '#060f42')
-      edge.addColorStop(.3, i%2 ? '#638eff' : '#15299d')
-      edge.addColorStop(.68, '#2132a3')
-      edge.addColorStop(1, '#afc7ff')
-      fill([point, bottom[j], top[j], top[i]], edge, '#738fffb0')
+      edge.addColorStop(0, '#420f06')
+      edge.addColorStop(.3, i%2 ? '#ff8e63' : '#9d2915')
+      edge.addColorStop(.68, '#a33221')
+      edge.addColorStop(1, '#ffc7af')
+      fill([point, bottom[j], top[j], top[i]], edge, '#ff8f73b0')
     })
     const chrome = ctx.createLinearGradient(-r*.38, -r*.6, r*.35, r*.65)
-    const shades = ['#79dfff','#f3ffff','#76c2ff','#c5eaff','#558aff','#a98bff','#eefbff']
+    const shades = ['#ffdf79','#fffff3','#ffc276','#ffeac5','#ff8a55','#ff8ba9','#fffbee']
     shades.forEach((color, i) => chrome.addColorStop(i / 6, color))
     ctx.lineWidth = 1.55
-    fill(top, chrome, '#daedff')
+    fill(top, chrome, '#ffedda')
     ctx.save()
     ctx.clip()
     const x = r * (sweep * 3 - 1.5)
@@ -112,7 +112,7 @@ const flight = (() => {
       const z = (b + speed * (.5+f)) % 1
       const radius = r * .56 + z*z * max(w,h) * .79
       const length = 1.2 + (1 + 158*jump) * z * z * (f+.2)
-      ctx.strokeStyle = f<.24 ? '#836dff' : '#9acfff'
+      ctx.strokeStyle = f<.24 ? '#ff713c' : '#ffd3b1'
       ctx.globalAlpha = min(1, z * (.45+f) * (1+2*jump))
       ctx.lineWidth = .45 + f
       ctx.beginPath()
@@ -122,9 +122,9 @@ const flight = (() => {
     }
     ctx.globalAlpha = 1
     ctx.scale(1+jump*jump*4, 1+jump*jump*4)
-    glow(0,0,r*2.4,'#163bbb7a')
-    glow(0,0,r*4,'#234aff69',.058)
-    glow(0,0,r*1.32,'#294dff9c')
+    glow(0,0,r*2.4,'#e1410e70')
+    glow(0,0,r*4,'#ff461950',.058)
+    glow(0,0,r*1.32,'#ef47139c')
     // Twisting luminous streamlines surround the dial.
     ctx.save()
     ctx.rotate(-.24 + .046*sin(time*.0017))
@@ -137,7 +137,7 @@ const flight = (() => {
         const y = sin(a) * (.58 + k*.31) + wave*k*.17
         ctx.lineTo(x*r, y*r)
       }
-      ctx.strokeStyle = i%3 ? '#3689ff' : '#936bff'
+      ctx.strokeStyle = i%3 ? '#ff8544' : '#ff4600'
       ctx.globalAlpha = i%12 ? .06 : .33
       ctx.stroke()
     }
@@ -145,15 +145,15 @@ const flight = (() => {
     for (let i=0; i<3; i++) {
       const a = i*tau/3 + time*.0035
       const x = cos(a)*r*1.87, y = sin(a)*r*.58
-      glow(x,y,r*.27,'#457aff')
-      glow(x,y,r*.073,'#f6ffff')
+      glow(x,y,r*.27,'#ff6b1a')
+      glow(x,y,r*.073,'#fffff6')
     }
     ctx.restore()
     ctx.globalCompositeOperation = 'source-over'
     const dark = ctx.createRadialGradient(0,0,r*.18,0,0,r*.94)
-    dark.addColorStop(0,'#132250')
-    dark.addColorStop(.76,'#050921')
-    dark.addColorStop(1,'#10318f')
+    dark.addColorStop(0,'#472214')
+    dark.addColorStop(.76,'#130905')
+    dark.addColorStop(1,'#892d0c')
     ctx.beginPath()
     ctx.arc(0,0,r*.94,0,tau)
     ctx.fillStyle = dark
@@ -161,7 +161,7 @@ const flight = (() => {
     for (let i=0;i<120;i++) {
       const a=i*tau/120-PI/2
       const len=(i%10 ? 1.09 : 1.14)*r
-      ctx.strokeStyle = i<120*p ? '#84ceff' : '#a3bdff44'
+      ctx.strokeStyle = i<120*p ? '#ffbb86' : '#ffd9b94f'
       ctx.lineWidth = i%10 ? .92 : 1.8
       ctx.beginPath()
       ctx.moveTo(1.048*r*cos(a), 1.048*r*sin(a))
@@ -170,15 +170,15 @@ const flight = (() => {
     }
     const arc = p*tau-PI/2
     ctx.lineWidth = 2.2
-    ctx.strokeStyle = '#a8ecff'
+    ctx.strokeStyle = '#ffe4b1'
     ctx.beginPath()
     ctx.arc(0,0,r*.976,-PI/2,arc)
     ctx.stroke()
     const x = r*.976*cos(arc), y = r*.976*sin(arc)
     ctx.globalCompositeOperation = 'lighter'
-    glow(x,y,r*.36,'#528bff')
-    glow(x,y,r*.09,'#edffff')
-    glow(x,y,r*.62,'#85cdff',.026)
+    glow(x,y,r*.36,'#ff5612')
+    glow(x,y,r*.09,'#ffffed')
+    glow(x,y,r*.62,'#ffbe72',.026)
     ctx.globalCompositeOperation = 'source-over'
     emblem(-1.4*pow(1-p,3)+.24*sin(p*PI*1.5), .19*cos(p*tau), clamp(p*1.65-.4))
     ctx.restore()
@@ -250,7 +250,7 @@ const flight = (() => {
   const navigation = performance.getEntriesByType('navigation')[0]
   if (!paused && !reduce.matches && !switching && !location.hash && navigation?.type !== 'back_forward') play()
   function prepare() {
-    const assets = [...document.querySelectorAll('.horizon,.portrait img')].map(img => img.decode())
+    const assets = [...document.querySelectorAll('.portrait img')].map(img => img.decode())
     Promise.allSettled([...assets, document.fonts.ready]).then(() => { ready = true })
     if (scrollY > 12) stop()
   }

@@ -171,7 +171,7 @@ function skillModel(){
    point[2]=depth
   }
   g.globalAlpha=day?.24:.3
-  g.strokeStyle=day?'#2938ca':'#688eff'
+  g.strokeStyle=day?'#a43a09':'#ff843d'
   g.lineWidth=.65
   g.beginPath()
   const stride=target===1?144:cols
@@ -190,7 +190,7 @@ function skillModel(){
   for(let i=0;i<count;i++){
    const [x,y,z]=projected[i], k=Math.max(0,Math.min(1,.52+.53*z))
    const size=(.35+k*1.12)*Math.min(1.12,unit/128)
-   g.fillStyle=day?(y>h/2?'#3d2cba':'#136ada'):(y>h/2?'#a784ff':'#57caff')
+   g.fillStyle=day?(y>h/2?'#942200':'#be420a'):(y>h/2?'#ff6435':'#ffd693')
    g.globalAlpha=.18+.8*k
    g.beginPath();g.arc(x,y,size,0,tau);g.fill()
    if(k>.68 && i%8===0){
@@ -241,3 +241,62 @@ function skillModel(){
 }
 skillModel()
 flight.prepare()
+
+// Optional sound design. No audio context is started until the listener opts in.
+function soundtrack(){
+ const toggle=$('#sound')
+ const AudioEngine=window.AudioContext||window.webkitAudioContext
+ if(!AudioEngine){toggle.hidden=true;return}
+ let audio,master,timer,bar=0,enabled=false
+ const score=[
+  [110,164.81,220,261.63,329.63],
+  [87.31,130.81,174.61,220,329.63],
+  [130.81,196,261.63,329.63,392],
+  [98,146.83,196,293.66,329.63]
+ ]
+ function note(hz,gain,attack,life,delay=0){
+  const start=audio.currentTime+delay
+  const osc=audio.createOscillator(),amp=audio.createGain()
+  osc.frequency.value=hz
+  amp.gain.setValueAtTime(0,start)
+  amp.gain.linearRampToValueAtTime(gain,start+attack)
+  amp.gain.exponentialRampToValueAtTime(.0001,start+life)
+  osc.connect(amp).connect(master);osc.start(start);osc.stop(start+life)
+ }
+ function play(){
+  const chord=score[bar++%score.length]
+  chord.forEach((hz,i)=>note(hz,.068-i*.009,1.45,8,.115*i))
+  note(chord[3]*2,.025,.04,3,.12)
+  note(chord[4]*2,.018,.04,3.3,1.5)
+ }
+ function label(){
+  toggle.setAttribute('aria-pressed',String(enabled))
+  toggle.querySelector('span').textContent=enabled?t('Tắt âm thanh','Mute sound'):t('Bật âm thanh','Enable sound')
+ }
+ async function update(){
+  clearInterval(timer)
+  if(!audio)return
+  if(!enabled||document.hidden){await audio.suspend();return}
+  try{await audio.resume()}catch{enabled=false;label();return}
+  if(enabled&&!document.hidden){play();timer=setInterval(play,4400)}
+ }
+ toggle.onclick=()=>{
+  if(!audio){
+   try{audio=new AudioEngine()}catch{toggle.hidden=true;return}
+   master=audio.createGain()
+   master.gain.value=.52
+   master.connect(audio.destination)
+  }
+  enabled=!enabled;label();update()
+ }
+ document.addEventListener('visibilitychange',update)
+ window.addEventListener('pagehide',()=>{if(audio){enabled=false;label();update()}})
+ for(const target of document.querySelectorAll('#ignite,#replay,.work,.reel-link,#sculpture')){
+  target.addEventListener('click',()=>{
+   if(!enabled)return
+   note(440,.056,.025,1.1)
+   note(659.26,.036,.02,1.5,.09)
+  })
+ }
+}
+soundtrack()

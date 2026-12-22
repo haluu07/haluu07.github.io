@@ -2,21 +2,30 @@
 
 [Portfolio](https://haluu07.github.io/) · [English](https://haluu07.github.io/?lang=en) · [GitHub profile](https://github.com/haluu07)
 
-The bilingual portfolio includes an interactive orbital scene around my [GitHub portrait](https://github.com/haluu07), project videos, experience, education, skills, awards and an explorable GitHub city. Use the header to select a theme or pause motion. Press `/` for HALUU OS and `Escape` to close a dialog. Terminal commands only control this page.
+Eclipse is my portfolio in Vietnamese and English. Explore my work through the [four-part showreel](https://haluu07.github.io/#reel), [experience and education](https://haluu07.github.io/#experience), [skills](https://haluu07.github.io/#skills), [awards](https://haluu07.github.io/#awards) and an interactive [GitHub City](https://haluu07.github.io/#city).
 
-## Motion
+## Explore
 
-Click, scroll or press a key to skip the opening animation. Select **Replay intro** at the foot of the first screen to play it again. Links to specific projects or sections open directly. The dial tracks the opening sequence and waits for the portrait, background and fonts before finishing. It does not measure network bytes.
+- Tap the portrait to speed up the orbit. Move the pointer to tilt the rings or scroll to change the viewing angle.
+- Hover over a project for a silent preview. In the showreel, select a chapter or let the videos play in order. Open a project for my contribution and the repository links.
+- Select a skill group or tap the model to change its shape. Drag the city to rotate it and select a building to inspect a date.
+- Press `/` for HALUU OS and `Escape` to close a dialog. The terminal commands only control this page. Try `help`, `tea` or `dragon`.
 
-Click the portrait for a burst of starlight. Hover over a project to preview the video without sound. Tap the 3D sculpture or hover over a skill group to change its shape. The city rises into view the first time it reaches the screen. The page respects reduced motion and remembers the pause setting.
+Audio is opt-in and synthesized in the browser. The header provides theme, motion and language controls. The site respects reduced motion. Click, scroll or press a key to skip the intro and use **Replay intro** to see it again. Direct section links skip the animation. The dial follows the intro timeline while the portrait and fonts load.
 
-## Build a standalone file
+## Build
 
-With Python 3.10 or newer, run `python scripts/bundle.py`. Open `_site/index.html` directly. The build embeds fonts, portrait, video files, code and activity data into one HTML file. Only external links need an internet connection.
+With Python 3.10 or newer, run `python scripts/bundle.py` to create a single offline file at `_site/index.html`. It includes the fonts, artwork, project videos, code and a snapshot of GitHub activity. The [downloadable HTML](https://haluu07.github.io/Luu-The-Ha.html) is also available in the live site's footer. Use a browser that supports embedded H.264 video, such as Chrome. A download link appears if a clip cannot play inline.
 
-The bundle places the four video payloads after the interface scripts. A project opened while its clip is still downloading displays a poster until the player can use that clip.
+The Pages workflow builds two editions. The web edition requests MP4 files on demand so playback can use the browser's native streaming support. Run the following from the repository root to preview both editions locally.
 
-For development, run `python -m http.server 8080 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8080/).
+```sh
+python scripts/bundle.py _site/Luu-The-Ha.html
+python scripts/bundle.py --pages
+python -m http.server 8080 --bind 127.0.0.1 --directory _site
+```
+
+Open [localhost](http://127.0.0.1:8080/). To preview unbundled sources during development, omit `--directory _site`.
 
 ## Activity
 
@@ -26,7 +35,7 @@ Each day is a building. Height scales with the square root of that day's count. 
 
 ## Credits
 
-The space backdrop in `media/horizon.webp` was generated with OpenAI ImageGen. The logo, orbital scene and interactive models use the browser's Canvas API.
+The portrait in Experience is my original GitHub photo (`media/ha.jpg`). The hero portrait (`media/portrait.webp`) is a stylized reinterpretation made with OpenAI ImageGen. The four project illustrations in `media/covers.webp` were also generated with ImageGen. The intro, eclipse, 3D skill models and city use the Canvas API.
 
 - [AI Office 3D](https://github.com/haluu07/Van_Phong_AI/tree/8c6dddd220f85d473f48f01c3784b9de959aa383) shows the local office tour and room controls with the agent server offline.
 - [Proteus OS](https://github.com/CuongKenn/ICTU-Proteus-OS/tree/6afbbaddec44aba36e8d78efb77dc78fd40942c8/landing-page) shows the project team’s landing page.

@@ -1,184 +1,230 @@
-// Two depth layers keep the portrait still while particles orbit it in 3D.
+// A procedural eclipse behind the portrait. The sphere texture is cached after loading;
+// the moons, dust and filaments are projected into two planes each frame.
 function orbits(isMoving){
- const node=document.querySelector('#orbit'), home=document.querySelector('#home')
- const far=document.querySelector('#far'),near=document.querySelector('#near'),sky=document.querySelector('#stars')
- let size,w,h,px=0,py=0,x=0,y=0,t=0,last=0,frame,visible=true,flare=0,centerX,centerY
- const horizon=home.querySelector('.horizon')
- const tau=2*Math.PI,cos=Math.cos,sin=Math.sin
- let seed=793
+ const home=document.querySelector('#home'),element=document.querySelector('#orbit')
+ const sky=document.querySelector('#stars')
+ const portrait=element.querySelector('.portrait')
+ const {sin,cos,PI,min,max,pow,sqrt}=Math, tau=2*PI
+ let seed=268
  function random(){seed=seed*16807%2147483647;return seed/2147483647}
- const particles=Array.from({length:450},()=>[random()*tau,.294+random()*.165,random()-.5,random(),random()])
- const lights=Array.from({length:260},()=>[random(),random(),random(),random()*tau])
- function configure(c,a,b){
-  const g=c.getContext('2d'),scale=Math.min(window.devicePixelRatio,2)
-  c.width=a*scale;c.height=b*scale;g.setTransform(scale,0,0,scale,0,0)
+ const stars=Array.from({length:275},()=>[random(),random(),random(),random()*tau])
+ const dust=Array.from({length:640},()=>[tau*random(),random(),random()-.5,random()])
+ let size,width,height,back,front,field,time=0,last=0,frame,visible=true
+ let dx=0,dy=0,x=0,y=0,flare=0,scroll=0
+
+ function layer(canvas,w,h){
+  const g=canvas.getContext('2d'),dpr=min(devicePixelRatio,1.65)
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
+  g.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
   return g
  }
- let back,front,field
  function resize(){
-  size=node.offsetWidth;w=home.clientWidth;h=home.clientHeight
-  const box=node.getBoundingClientRect(),area=home.getBoundingClientRect()
-  centerX=box.left-area.left+size/2;centerY=box.top-area.top+size/2
-  back=configure(far,size,size);front=configure(near,size,size);field=configure(sky,w,h)
+  width=home.clientWidth;height=home.clientHeight
+  size=element.offsetWidth
+  if(!width||!height||!size)return
+  field=layer(sky,width,height)
+  back=layer(element.querySelector('#far'),size*1.42,size*1.42)
+  front=layer(element.querySelector('#near'),size*1.42,size*1.42)
   paint()
  }
- function ball(g,u,v,r,strong){
-  const glow=g.createRadialGradient(u,v,0,u,v,r*2.2)
-  glow.addColorStop(0,'#528eff88');glow.addColorStop(1,'#2365ff00')
-  g.fillStyle=glow;g.beginPath();g.arc(u,v,2.2*r,0,tau);g.fill()
-  const s=g.createRadialGradient(u-r*.38,v-r*.51,0,u,v,r)
-  for(const [pos,color] of [[0,'#ffffff'],[.12,'#d9f3ff'],[.28,strong?'#9ebfff':'#c6a6ff'],[.53,'#3056d8'],[.77,'#0a1642'],[.91,'#274ecc'],[1,'#a1cfff']])s.addColorStop(pos,color)
-  g.fillStyle=s;g.beginPath();g.arc(u,v,r,0,tau);g.fill()
- }
- function spark(g,u,v,r){
-  const shine=g.createRadialGradient(u,v,0,u,v,r)
-  shine.addColorStop(0,'#ffffff');shine.addColorStop(.11,'#b4edff');shine.addColorStop(.26,'#4f93ffc4');shine.addColorStop(1,'#196eff00')
-  g.fillStyle=shine;g.fillRect(u-r,v-r,2*r,2*r)
- }
- function background(){
-  const g=field,day=document.body.classList.contains('day')
-  g.clearRect(0,0,w,h)
-  g.fillStyle=day?'#4060be':'#c0daff'
-  for(const [a,b,r,f] of lights){
-   g.globalAlpha=.12+r*(.33+.21*sin(t*.7+f))
-   g.beginPath();g.arc(a*w+8*sin(t*.25+f)+x*r*12,b*h+5*cos(f+t*.22),r*1.22+.27,0,tau);g.fill()
+ async function makePlanet(n){
+  const surface=document.createElement('canvas')
+  surface.width=surface.height=n
+  const g=surface.getContext('2d')
+  const buf=g.createImageData(n,n),bitmap=buf.data
+  const noise=Float32Array.from({length:65536},random)
+  function sample(x,y){
+   const i=x|0,j=y|0,a=x-i,b=y-j
+   const cell=(u,v)=>noise[(u&255)+(v&255)*256]
+   return (cell(i,j)*(1-a)+cell(i+1,j)*a)*(1-b)+(cell(i,j+1)*(1-a)+cell(i+1,j+1)*a)*b
   }
-  g.globalAlpha=1
-  // Parallax, occasional meteors and a burst of starlight from the portrait.
-  const scroll=isMoving()?Math.min(1,Math.max(0,-home.getBoundingClientRect().top/h)):0
-  horizon.style.transform='translate('+(-x*.85)+'%, '+(-y*.8+scroll*8)+'%) scale('+(1.026+scroll*.22)+')'
-  for(let i=0;i<3;i++){
-   const p=(t+3.1*i)%9.4/1.16
-   if(p>=1)continue
-   const u=w*([.52,.98,.71][i]-.36*p),v=h*(.05*i+.28*p)
-   const dx=w*.135,dy=h*.105
-   const line=g.createLinearGradient(u,v,u+dx,v-dy)
-   line.addColorStop(0,day?'#4961c6':'#deffff')
-   line.addColorStop(.2,'#739fff98');line.addColorStop(1,'#729aff00')
-   g.globalAlpha=sin(p*Math.PI)*.78;g.strokeStyle=line
-   g.lineWidth=1.25;g.beginPath();g.moveTo(u,v);g.lineTo(u+dx,v-dy);g.stroke()
-   spark(g,u,v,10)
-  }
-  if(flare>.012){
-   const age=1-flare
-   g.lineWidth=1.3;g.strokeStyle=day?'#455be1':'#cafaff'
-   for(const [a,b,s,angle] of lights){
-    const r=size*(.2+age*(.32+2.3*b))
-    const trail=size*age*flare*(.09+a*.58)
-    g.globalAlpha=flare*s
-    g.beginPath()
-    g.moveTo(centerX+r*cos(angle),centerY+r*sin(angle))
-    g.lineTo(centerX+(r+trail)*cos(angle),centerY+(r+trail)*sin(angle))
-    g.stroke()
+  // Share the first frames with the intro, including on slower phones.
+  let slice=performance.now()
+  for(let v=0;v<n;v++){
+   if(v%8===0&&n>128&&performance.now()-slice>6){
+    await new Promise(requestAnimationFrame)
+    slice=performance.now()
    }
-   g.globalAlpha=flare*.8;g.beginPath();g.arc(centerX,centerY,size*(.21+age*.68),0,tau);g.stroke()
+   for(let u=0;u<n;u++){
+    const X=(u+.5)*2/n-1,Y=(v+.5)*2/n-1,q=X*X+Y*Y
+    if(q>1)continue
+    const Z=sqrt(1-q),p=(v*n+u)*4
+    let grain=0,weight=.52
+    for(let f=3;f<330;f*=2.13){
+     grain+=weight*sample((1+X+.33*Z)*f,(1+Y+.5*Z)*f)
+     weight*=.62
+    }
+    const rim=pow(1-Z,3.3)
+    const light=max(0,X*.79-Y*.53+Z*.13+.52)
+    const intensity=light*(.34+grain*.59)+rim*.93
+    const rock=(random()-.5)*.095
+    const heat=max(0,intensity+rock)
+    bitmap[p]=min(255,13+heat*268)
+    bitmap[p+1]=min(255,10+pow(heat,2.45)*56+rim*72)
+    bitmap[p+2]=min(255,9+pow(heat,4)*10+rim*52)
+    bitmap[p+3]=255
+   }
+  }
+  g.putImageData(buf,0,0)
+  globe=surface
+  paint()
+ }
+ let globe
+ function glow(g,u,v,r,c,stretch=1){
+  g.save();g.translate(u,v);g.scale(1,stretch)
+  const light=g.createRadialGradient(0,0,0,0,0,r)
+  light.addColorStop(0,c);light.addColorStop(1,'rgba(225,52,7,0)')
+  g.fillStyle=light;g.fillRect(-r,-r,r*2,r*2);g.restore()
+ }
+ function moon(g,u,v,r){
+  g.save();g.translate(u,v)
+  g.beginPath();g.arc(0,0,r,0,tau);g.clip()
+  g.rotate(Math.atan2(-v,-u)+.6)
+  g.drawImage(globe,-r,-r,r*2,r*2)
+  g.restore()
+ }
+ function universe(day){
+  const g=field
+  g.clearRect(0,0,width,height)
+  g.fillStyle=day?'#92512a':'#ffdabb'
+  for(const [a,b,r,f] of stars){
+   const X=a*width+x*r*18+cos(f+time*.23)*6
+   const Y=b*height+y*r*16+sin(f+time*.32)*8+scroll*r*60
+   g.globalAlpha=(day?.36:.7)*(.62+.36*sin(f+time*.56))*r
+   g.beginPath();g.arc(X,Y,.22+1.11*r,0,tau);g.fill()
   }
   g.globalAlpha=1
  }
  function paint(){
-  if(!size)return
-  background()
-  back.clearRect(0,0,size,size);front.clearRect(0,0,size,size)
-  const mid=size/2
-  // Plane tilt and rotation give each orbital band its own depth and parallax.
-  function project(a,r,tilt,angle,vertical=0){
-   const X=cos(a)*r,Y=sin(a)*r*cos(tilt)-vertical*sin(tilt),Z=sin(a)*r*sin(tilt)+vertical*cos(tilt)
-   const k=size*1.85/(1.85-Z)
-   return [mid+(X*cos(angle)-Y*sin(angle))*k,mid+(X*sin(angle)+Y*cos(angle))*k,Z,k]
+  if(!size||!globe)return
+  const day=document.body.classList.contains('day')
+  universe(day)
+  portrait.style.translate=(x*1.24)+'% '+(y*.75+scroll*4)+'%'
+  for(const g of [back,front]){
+   g.clearRect(0,0,size*1.42,size*1.42)
+   g.save()
+   g.translate(size*(.71-x*.024),size*(.65-y*.019+scroll*.116))
   }
-  const tilt=1.063+.036*sin(.34*t)+.072*y,rot=-.442+.085*sin(t*.28)+x*.21+.25*flare
-  const plane=(a,r,d=0,q=0)=>project(a,r,tilt+d,rot+q)
-  // Fine filaments form a twisting luminous ribbon around the primary orbit.
-  for(let l=0;l<24;l++){
-    const f=l/23
-    const a=.36+.046*f
-    const base=tilt+.075*f
-    const stroke=rot+.056*f
-    const alpha=l===0||l===23?.75:.13+.18*sin(f*Math.PI)
-    const col=l%3===0?'155,123,255':'88,174,255'
-    for(let layer=0;layer<2;layer++){
-     const g=layer?front:back
-     g.beginPath()
-     for(let i=0;i<=95;i++){
-       const th=(layer?0:Math.PI)+i*Math.PI/95
-       const wave=sin(th*3+t*.56)*(f-.5)
-       const [u,v]=project(th,a+wave*.034,base+wave*.18,stroke,.012*wave)
-       g.lineTo(u,v)
-     }
-     g.strokeStyle='rgba('+col+','+alpha+')';g.lineWidth=l===0?1.45:.74;g.stroke()
+  const radius=size*(.399+.007*sin(time*.62)+flare*.04+scroll*.06)
+  back.save()
+  back.rotate(.045*sin(.33*time)+x*.07+.09*flare)
+  const halo=back.createRadialGradient(0,0,radius*.88,0,0,radius*1.58)
+  halo.addColorStop(0,'#ff5401d9');halo.addColorStop(.25,'#fc4d0e64')
+  halo.addColorStop(.65,'#f4531118');halo.addColorStop(1,'#ff480000')
+  back.fillStyle=halo;back.fillRect(-size,-size,size*2,size*2)
+  back.drawImage(globe,-radius,-radius,radius*2,radius*2)
+  back.lineWidth=1.2;back.strokeStyle='#ffb476db'
+  back.beginPath();back.arc(0,0,radius,0,tau);back.stroke()
+  const sunAngle=-.74+.24*sin(time*.45)
+  const fx=cos(sunAngle)*radius,fy=sin(sunAngle)*radius
+  back.globalCompositeOperation='lighter'
+  glow(back,fx,fy,size*.17,'#ff5106a6')
+  glow(back,fx,fy,size*.035,'#ffeabb')
+  glow(back,fx,fy,size*.19,'#ffcb83a6',.018)
+  back.restore()
+  // Perspective projection with a controllable inclination and roll.
+  const angle=-.31+x*.18+sin(time*.28)*.072+flare*.29
+  const tilt=1.04+y*.13+.058*sin(time*.36)+scroll*.28
+  function project(a,r,d=0,roll=0,alt=0){
+   const X=r*cos(a),Y=r*sin(a)*cos(tilt+d)-alt*sin(tilt+d)
+   const Z=r*sin(a)*sin(tilt+d)+alt*cos(tilt+d), k=size*3.2/(3.2-Z)
+   const q=angle+roll
+   return [(X*cos(q)-Y*sin(q))*k,(X*sin(q)+Y*cos(q))*k,Z,k]
+  }
+  // The near track dips below the face before crossing the jacket.
+  for(let j=0;j<13;j++){
+   const u=j/12
+   const r=.49+u*.04
+   const sharp=j===0||j===12
+   for(let side=0;side<2;side++){
+    const g=side?front:back
+    g.beginPath()
+    for(let i=0;i<=94;i++){
+     const a=(side?0:PI)+i*PI/94
+     const wave=.015*sin(3*a-time*.65+u*PI)
+     const [U,V]=project(a,r+wave,.046*u,.042*u,-.087+wave)
+     g.lineTo(U,V)
     }
-  }
-  // Graduations on the two concentric rings rotate in opposite directions.
-  for(let ring=0;ring<2;ring++){
-   back.save()
-   back.translate(mid,mid)
-   back.rotate(t*(ring?.084:-.145))
-   back.strokeStyle=ring?'#95bcff94':'#a4e4ffbb'
-   back.lineWidth=ring?.9:1.4
-   back.setLineDash(ring?[1.2,size*.006]:[size*.061,size*.035])
-   back.beginPath();back.arc(0,0,size*(ring?.245:.226),0,tau);back.stroke()
-   back.restore()
+    g.lineWidth=sharp?1:.72
+    g.strokeStyle=sharp?'#ffab6caa':'#ff773f33'
+    g.stroke()
+   }
   }
   for(let j=0;j<3;j++){
-   const g=back;g.lineWidth=j===1?1.1:.72
-   g.strokeStyle=['#92bfff6e','#a1ceff91','#637cee77','#a273ff8a','#b5e4ff55'][j]
-   g.beginPath()
-   for(let i=0;i<=180;i++){
-    const [u,v]=project(tau*i/180,.278+.033*j,.57+.14*j+.13*sin(t*.27),rot+.24*j+.06*t)
-    g.lineTo(u,v)
+   back.beginPath()
+   for(let i=0;i<=164;i++){
+    const [U,V]=project(tau*i/164,.48+j*.057,-.85+j*.22,.36+j*.63)
+    back.lineTo(U,V)
    }
-   g.stroke()
+   back.setLineDash(j===1?[1,5]:[])
+   back.strokeStyle=['#ff966947','#ffa375ab','#ffab7b5c'][j]
+   back.lineWidth=j===1?1.55:.7;back.stroke()
   }
-  for(const [a,r,z,k,s] of particles){
-   const [u,v,d]=project(a+t*(.096+s*.13),r,tilt+.42*z,rot+.32*z,z*.053)
-   const g=d<0||Math.hypot(u-mid,v-mid)<size*.185?back:front
-   g.globalAlpha=.38+.52*k;g.fillStyle=k<.45?'#799fff':k<.8?'#a49aff':'#cbfaff'
-   g.beginPath();g.arc(u,v,.4+size*(.0005+s*.0016),0,tau);g.fill()
+  back.setLineDash([])
+  for(const [a,b,f,h] of dust){
+   const [u,v,z]=project(a+time*(.08+.24*h),.47+.12*b,f*.47,f*.36,-.092+.17*f)
+   // Keep particles behind the face as the orbit tilts towards the viewer.
+   const g=z<0||v<size*.145||(Math.abs(u)<size*.22&&v<size*.24)?back:front
+   g.globalAlpha=.35+h*.62;g.fillStyle=h<.6?'#ff7436':'#ffd0a1'
+   g.beginPath();g.arc(u,v,.24+size*.00165*h,0,tau);g.fill()
   }
   front.globalAlpha=back.globalAlpha=1
-  for(const [a,r,d,q,b,velocity] of [[.42,.423,-.1,.08,.026,.24],[3.25,.405,-.05,.04,.017,.24],[5.3,.339,-.24,.63,.032,-.20],[1.72,.401,.14,-.04,.009,.31],[4.75,.43,-.08,-.01,.013,.33],[2.45,.355,.06,-.17,.011,-.43]]){
-   const [u,v,z,k]=plane(a+t*velocity,r,d,q)
-   if(Math.hypot(u-mid,v-mid)>size*.218||z<0)ball(z<0?back:front,u,v,k*b,b>.02)
+  for(let i=0;i<4;i++){
+   const a=i*1.57+time*.53
+   const [u,v,z]=project(a,.513,.02,.02,-.087)
+   const g=z>0?front:back
+   glow(g,u,v,size*.042,'#ff6025ed')
+   glow(g,u,v,size*.011,'#fff2cb')
   }
-  // Depth-sorted long-exposure trails attached to moving points of light.
-  for(let j=0;j<3;j++){
-   const a=t*.63+j*tau/3
-   let [u,v,z]=plane(a,.389,.04,.02)
-   spark(z>0?front:back,u,v,size*.05)
-   for(let n=1;n<=26;n++){
-    const [m,b,d]=plane(a-n*.033,.389,.04,.02)
-    const g=d>0?front:back
-    g.globalAlpha=(1-n/27)*.86
-    g.beginPath();g.moveTo(u,v);g.lineTo(m,b)
-    g.lineWidth=size*.008;g.strokeStyle=j===1?'#9567ff66':'#4278ff55';g.stroke()
-    g.lineWidth=size*.0022;g.strokeStyle=j===1?'#e8aeff':'#91eaff';g.stroke()
-    g.globalAlpha=1;u=m;v=b
+  for(const [a,r,rate,sz] of [[.13,.56,.11,.041],[3.25,.5,.15,.023],[5.45,.545,-.095,.014]]){
+   const [u,v,z,k]=project(a+time*rate,r,-.25,.13,-.07)
+   moon(z>0&&v>size*.19?front:back,u,v,k*sz)
+  }
+  if(flare>.01){
+   front.save()
+   const age=1-flare
+   front.globalAlpha=flare
+   front.strokeStyle='#ff9545'
+   front.lineWidth=.9
+   front.beginPath()
+   for(const [a,b,h,f] of stars){
+    const d=size*(.31+age*(.32+.5*b)),l=d+h*size*.45*age*flare
+    front.moveTo(d*cos(f),d*sin(f));front.lineTo(l*cos(f),l*sin(f))
    }
+   front.stroke();front.restore()
   }
+  front.restore();back.restore()
  }
- function loop(ms){
-  if(!visible||document.hidden||!isMoving())return
-  if(ms-last>=1000/60-1){
-   const dt=Math.min(.055,(ms-last)/1000)
-   t+=dt*(1+flare*8)
+ function loop(now){
+  if(!visible||!isMoving()||document.hidden)return
+  if(now-last>=(size<560?31:15)){
+   const dt=min(.056,(now-last)/1000)
+   time+=dt*(1+flare*11)
    const ease=1-Math.exp(-dt*5)
-   x+=(px-x)*ease;y+=(py-y)*ease;flare*=Math.exp(-dt*3.1)
-   paint();last=ms
+   x+=(dx-x)*ease;y+=(dy-y)*ease;flare*=Math.exp(-dt*2.4)
+   scroll=min(1,max(0,-home.getBoundingClientRect().top/height))
+   paint();last=now
   }
   frame=requestAnimationFrame(loop)
  }
  function restart(){
   cancelAnimationFrame(frame)
-  if(!isMoving())x=y=px=py=flare=0
+  if(!isMoving())x=y=dx=dy=scroll=flare=0
   paint();frame=requestAnimationFrame(loop)
  }
- new ResizeObserver(resize).observe(home)
- new IntersectionObserver(([ent])=>{visible=ent.isIntersecting;restart()}).observe(home)
+ const observer=new ResizeObserver(resize)
+ observer.observe(home);observer.observe(element)
+ new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;restart()}).observe(home)
  document.addEventListener('visibilitychange',restart)
- home.addEventListener('pointermove',e=>{px=e.clientX/w*2-1;py=(e.clientY-home.getBoundingClientRect().top)/h*2-1})
- home.addEventListener('pointerleave',()=>{px=py=0})
+ home.addEventListener('pointermove',e=>{
+  dx=e.clientX/width*2-1;dy=(e.clientY-home.getBoundingClientRect().top)/height*2-1
+ })
+ home.addEventListener('pointerleave',()=>{dx=dy=0})
  function boost(){if(isMoving())flare=1}
- node.addEventListener('click',boost)
- resize();restart()
+ element.addEventListener('click',boost)
+ resize()
+ makePlanet(128)
+ makePlanet(width<700?512:768)
+ restart()
  return {restart,boost}
 }

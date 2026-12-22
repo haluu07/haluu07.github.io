@@ -54,10 +54,17 @@ function menu(show){
  $('#menu').classList.toggle('open',show)
  $('#burger').setAttribute('aria-expanded',String(show))
 }
-$('#burger').onclick=()=>menu(!$('#menu').classList.contains('open'))
+$('#burger').onclick=e=>{
+ const show=!$('#menu').classList.contains('open')
+ menu(show)
+ if(show&&e.detail===0)$('#menu a').focus({preventScroll:true})
+}
 document.addEventListener('click',e=>{if(!e.target.closest('#burger'))menu(false)})
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape')menu(false)
+ if(e.key==='Escape'&&$('#menu').classList.contains('open')){
+  menu(false)
+  $('#burger').focus({preventScroll:true})
+ }
  if(!modal.open&&e.key==='/'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();location.hash='terminal'}
 })
 controls()
@@ -85,6 +92,7 @@ const projects={
 }
 function project(key){
  const [name,repo,stack,work,caption]=projects[key], url='https://github.com/'+repo
+ const keys=Object.keys(copy),next=keys[(keys.indexOf(key)+1)%keys.length]
  return `<section class="detail">
  <div class="row"><a class="back" href="#projects">← ${t('Tất cả dự án','All projects')}</a><span>${Object.keys(copy).indexOf(key)+1} / 4</span></div>
  <div class="movie">
@@ -95,7 +103,8 @@ function project(key){
  <h3>${name}</h3><b class="stack">${stack}</b><p>${work}</p>
  <div class="actions"><a class="button primary" href="${url}" target="_blank" rel="noopener">${github} ${t('Mã nguồn','Repository')}</a>
  <a class="button" href="${url}/commits/HEAD/?author=haluu07" target="_blank" rel="noopener">${t('Commit của Hà','My commits')} ↗</a>
- ${key==='agri'?`<a class="button" href="${url}/releases/tag/v0.2.3" target="_blank" rel="noopener">Android ↗</a>`:''}</div></section>`
+ ${key==='agri'?`<a class="button" href="${url}/releases/tag/v0.2.3" target="_blank" rel="noopener">Android ↗</a>`:''}</div>
+ <a class="next-work" href="#${next}">${t('Tiếp theo','Next')} · ${projects[next][0]} ${icon('arrow')}</a></section>`
 }
 const tech=[['AI','Computer Vision','YOLOv10','PyTorch','Stable Diffusion','LoRA','RAG'],['Backend','C#','ASP.NET Core','Python','FastAPI','Django'],['Web & mobile','JavaScript','TypeScript','React','Next.js','Flutter'],[t('Dữ liệu và hạ tầng','Data & infrastructure'),'PostgreSQL','MySQL','Docker','Linux','Nginx','AWS']]
 const awards=[
@@ -142,11 +151,52 @@ function terminal(){
  }
 }
 const media=(key,ext)=>window.films ? window.films[key+'.'+ext] : 'media/'+key+'.'+ext
+let playbackTimer
 function attachClip(key){
  const video=$('.movie video'),src=media(key,'mp4')
- if(!video||modal.dataset.app!==key)return
- $('.movie span').hidden=!!src
- if(src)video.src=src
+ if(!video||(video.dataset.key||modal.dataset.app)!==key)return
+ const box=video.parentElement,status=box.querySelector('span')
+ clearTimeout(playbackTimer)
+ box.querySelector('.fallback')?.remove()
+ box.style.backgroundImage='url("'+video.poster+'")'
+ const loading=()=>{box.classList.add('waiting');status.hidden=false}
+ const ready=()=>{
+  clearTimeout(playbackTimer)
+  box.classList.remove('waiting')
+  status.hidden=true
+  box.querySelector('.fallback')?.remove()
+ }
+ if(!src){loading();return}
+ const offer=download=>{
+  if(!video.isConnected||(!video.error&&video.readyState>=2&&!video.paused))return
+  ready()
+  const control=document.createElement(download?'a':'button')
+  control.className='fallback'
+  control.textContent=download?t('Tải video MP4 ↓','Download MP4 ↓'):t('▶ Phát video','▶ Play video')
+  if(download){
+   box.classList.add('waiting')
+   control.href=src
+   control.download=key+'.mp4'
+  }else control.onclick=()=>{ready();video.play().catch(()=>offer(true))}
+  box.append(control)
+ }
+ video.onplay=()=>{
+  if(video.readyState>=2)return
+  loading()
+  clearTimeout(playbackTimer)
+  playbackTimer=setTimeout(()=>offer(true),5000)
+ }
+ video.onplaying=ready
+ video.onloadeddata=()=>{if(!video.paused)ready()}
+ video.onerror=()=>offer(true)
+ video.src=src
+ ready()
+ if(modal.dataset.app==='reel'){
+  video.muted=true
+  video.play().catch(error=>{
+   if(video.dataset.key===key&&error.name!=='AbortError')offer(error.name!=='NotAllowedError')
+  })
+ }
 }
 function receiveClip(key,src){
  window.films[key+'.mp4']=src
@@ -161,7 +211,7 @@ const copy={
 $('.gallery').innerHTML=Object.keys(copy).map(key=>{
  const [name,,stack]=projects[key]
  return `<a class="work" href="#${key}"><div class="screen">
-  <div class="preview"><img loading="lazy" src="${media(key,'jpg')}" alt="" width="800" height="450"></div>
+  <div class="preview" role="img" aria-label="${t('Ảnh minh họa','Illustrated cover')} · ${name}"></div>
   <i></i><span>${icon('play')}</span><div class="elapsed"></div>
  </div><h3>${name} ${icon('external')}</h3><p>${copy[key]}</p><div class="tags">${stack.split(' · ').map(s=>'<span>'+s+'</span>').join('')}</div></a>`
 }).join('')
@@ -186,25 +236,65 @@ async function city(){
  if(data)mountCity($('#data'),data,t,()=>motion)
 }
 city()
+function reel(){
+ const keys=Object.keys(copy)
+ content.innerHTML=`<section class="reel">
+  <div class="movie"><video controls preload="metadata" muted playsinline></video>
+   <span role="status" hidden>${t('Đang tải video…','Loading video…')}</span></div>
+  <div class="row"><h3 aria-live="polite"></h3><a class="back">${t('Xem dự án','View project')} ↗</a></div>
+  <small></small>
+  <div class="chapters">${keys.map((key,i)=>`<button type="button" aria-label="${projects[key][0]}" title="${projects[key][0]}"><span>0${i+1}</span><b></b></button>`).join('')}</div>
+ </section>`
+ const video=$('.reel video'),buttons=[...content.querySelectorAll('.chapters button')]
+ let current=0
+ function select(index){
+  const key=keys[index]
+  current=index
+  video.pause()
+  video.removeAttribute('src')
+  video.load()
+  video.dataset.key=key
+  video.poster=media(key,'jpg')
+  video.setAttribute('aria-label',projects[key][0])
+  $('.reel h3').textContent=projects[key][0]
+  $('.reel small').textContent=projects[key][4]
+  $('.reel .back').href='#'+key
+  buttons.forEach((button,i)=>{
+   button.setAttribute('aria-current',String(i===index))
+   button.querySelector('b').style.transform=''
+  })
+  attachClip(key)
+ }
+ buttons.forEach((button,i)=>button.onclick=()=>select(i))
+ video.ontimeupdate=()=>{
+  if(video.duration)buttons[current].querySelector('b').style.transform='scaleX('+video.currentTime/video.duration+')'
+ }
+ video.onended=()=>{if(current+1<keys.length && video.isConnected)select(current+1)}
+ select(0)
+}
 function render(){
  const key=location.hash.slice(1)
- if(!Object.hasOwn(projects,key)&&key!=='terminal'){
+ clearTimeout(playbackTimer)
+ content.querySelector('video')?.pause()
+ if(!Object.hasOwn(projects,key)&&key!=='terminal'&&key!=='reel'){
    if(modal.open)modal.close()
    modal.classList.remove('big');content.replaceChildren();scene.restart()
    window.dispatchEvent(new Event('preferences'))
    if(key==='profile')$('#experience').scrollIntoView()
    return
  }
- $('#title').textContent=key==='terminal'?'HALUU OS':projects[key][0]
+ $('#title').textContent=key==='terminal'?'HALUU OS':key==='reel'?'HALUU07 / Showreel':projects[key][0]
  flight.stop()
  modal.dataset.app=key
  content.replaceChildren();content.scrollTop=0
  if(!modal.open){modal.showModal();controls()}
  if(key==='terminal')terminal()
+ else if(key==='reel')reel()
  else {content.innerHTML=project(key);attachClip(key)}
+ content.scrollTop=0
 }
 function closeWindow(){
- const suffix=modal.dataset.app==='terminal'?'':'#projects'
+ const suffix=Object.hasOwn(projects,modal.dataset.app)?'#projects':''
  history.replaceState(null,'',location.pathname+location.search+suffix)
  if(suffix&&window.scrollY<15)$('#projects').scrollIntoView({behavior:'instant'})
  render()

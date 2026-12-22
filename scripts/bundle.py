@@ -1,6 +1,11 @@
-"""Build one self-contained, offline HTML document using only Python's standard library."""
+"""Build a self-contained HTML portfolio or a Pages site with on-demand videos."""
 from pathlib import Path
-import sys,json,base64,re
+import argparse, base64, json, re, shutil
+
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('out', type=Path, nargs='?', default=Path('_site/index.html'))
+parser.add_argument('--pages', action='store_true', help='Serve MP4s on demand and include an offline download')
+args=parser.parse_args()
 
 def encode(file):
     path=Path(file)
@@ -12,27 +17,36 @@ def read(file):
 
 page=read('index.html')
 css=re.sub(r'url\((fonts/[^)]+)\)',lambda m:'url('+encode(m[1])+')',read('style.css'))
+css=css.replace('url(media/covers.webp)','url('+encode('media/covers.webp')+')')
 page=page.replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>')
 page=page.replace('<link rel="stylesheet" href="flight.css">','<style>'+read('flight.css')+'</style>')
-for path in ['art/logo.svg','media/ha.jpg','media/horizon.webp']:
+for path in ['art/logo.svg','media/ha.jpg','media/portrait.webp']:
     page=page.replace('"'+path+'"','"'+encode(path)+'"')
-names=['agri','video','office','proteus']
-posters={f'{name}.jpg':encode(f'media/{name}.jpg') for name in names}
+names=['proteus','agri','office','video']
+films={f'{name}.jpg':encode(f'media/{name}.jpg') for name in names}
+if args.pages:
+    films.update({f'{name}.mp4':f'media/{name}.mp4' for name in names})
 for script in ['flight','city','orbit','app','motion']:
     code=read(script+'.js')
     if script=='app':
-        code='window.calendar='+read('live/activity.json')+';\nwindow.films='+json.dumps(posters)+';\n'+code
+        code='window.calendar='+read('live/activity.json')+';\nwindow.films='+json.dumps(films)+';\n'+code
     page=page.replace('<script src="'+script+'.js"></script>','<script>\n'+code+'\n</script>')
 credits='\n'.join(read(path) for path in sorted(Path('fonts').glob('*-LICENSE.txt')))
 # The browser can paint and run the complete interface while it receives the
 # heavier movies. A project opened early gets its source as soon as it arrives.
-clips='\n'.join(
+clips='' if args.pages else '\n'.join(
     '<script>receiveClip("'+name+'","'+encode('media/'+name+'.mp4')+'")</script>'
     for name in names
 )
 page=page.replace('</body>',clips+'\n<script type="text/plain" id="font-licenses">'+credits+'</script></body>')
 assert '<script src=' not in page and 'url(fonts/' not in page
-out=Path(sys.argv[1] if len(sys.argv)>1 else '_site/index.html')
+out=args.out
 out.parent.mkdir(parents=True,exist_ok=True)
+if args.pages:
+    folder=out.parent/'media'
+    folder.mkdir(exist_ok=True)
+    for name in names:
+        shutil.copyfile(f'media/{name}.mp4', folder/f'{name}.mp4')
+    page=page.replace('<!-- offline -->','<a href="Luu-The-Ha.html" data-en="Download HTML ↓" download>Tải bản HTML ↓</a>')
 out.write_text(page,encoding='utf-8')
 print(out, out.stat().st_size, 'bytes')
