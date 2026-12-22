@@ -34,10 +34,13 @@ jobs:
       - name: Prepare site and current profile artwork
         run: |
           python3 scripts/render.py
-          mkdir _site
-          cp -r index.html *.css *.js art fonts media live _site/
+          python3 scripts/bundle.py
+          mkdir _site/art
+          cp art/cover.jpg _site/art/
+          cp -r live _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+

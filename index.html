@@ -3,51 +3,103 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>HALUU OS · Lưu Thế Hà</title>
-<meta name="theme-color" content="#08132c">
-<meta name="description" content="Portfolio của Lưu Thế Hà, lập trình viên tại Thái Nguyên. Dự án AI, phần mềm và thành phố 3D từ hoạt động GitHub.">
-<meta property="og:title" content="HALUU OS · Lưu Thế Hà">
+<title>Lưu Thế Hà · Software Developer &amp; AI Engineer</title>
+<meta name="theme-color" content="#07090f">
+<meta name="description" content="Lưu Thế Hà · Software Developer &amp; AI Engineer tại Thái Nguyên. Backend, AI, thị giác máy tính và hệ thống đa tác tử.">
+<meta property="og:title" content="Lưu Thế Hà · Software Developer &amp; AI Engineer">
 <meta property="og:image" content="https://haluu07.github.io/art/cover.jpg">
-<meta property="og:description" content="Explore the projects, skills and 3D GitHub city of @haluu07.">
 <link rel="icon" href="art/logo.svg">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="panels.css"><script type=module src="app.js"></script>
 </head>
 <body>
-<main id="desktop">
-  <div id="view" aria-hidden="true"><div class="world"></div><div class="mist"></div><canvas id="sky"></canvas></div>
-  <header>
-    <a href="#" id="brand"><img width="33" src="art/logo.svg" alt="">HALUU<span>OS</span></a>
-    <div class="tools">
-      <button id="sound"></button><button id="motion"></button><button id="theme"></button>
-      <span class="divider"></span><button id="language">VI</button>
-      <span class="divider"></span><time title="UTC+7"></time>
-    </div>
-  </header>
-  <section class="welcome">
-    <div class="locator"><span class="led"></span><span id="where">THÁI NGUYÊN, VIỆT NAM</span></div>
-    <h1>Lưu Thế Hà<span>.</span></h1>
-    <div class="line"><span>›</span><span id="role">Software Developer</span><i></i></div>
-    <p id="intro">Mình phát triển backend, ứng dụng AI và hệ thống đa tác tử.</p>
-    <div class="actions">
-      <a href="#projects" id="launch" class="primary">Dự án</a>
-      <a href="https://github.com/haluu07" id="github" target="_blank" rel="noopener">GitHub</a>
-    </div>
-  </section>
-  <div id="companion">
-    <button id="bot" aria-expanded="false">
-      <span class="hovercraft"><img src="art/bot.svg" alt=""><span class="eyes"></span></span>
-      <span class="shadow"></span><span class="chatmark" aria-hidden="true">•••</span>
-    </button>
-    <aside hidden id="chat"></aside>
+<header>
+ <div class="wrap nav">
+  <a href="#home" class="brand"><img src="art/logo.svg" width="36" height="36" alt="">HALUU<span>07</span></a>
+  <nav id="menu">
+   <a href="#projects" data-en="Work">Dự án</a>
+   <a href="#experience" data-en="Experience">Kinh nghiệm</a>
+   <a href="#skills" data-en="Skills">Kỹ năng</a>
+   <a href="#awards" data-en="Awards">Thành tích</a>
+   <a href="#city" data-en="GitHub City">GitHub City</a>
+  </nav>
+  <div class="tools">
+   <button id="theme"></button>
+   <button id="motion"></button>
+   <button id="language">VI</button>
+   <a id="git" class="social" href="https://github.com/haluu07" target="_blank" rel="noopener" aria-label="GitHub"></a>
+   <button id="burger" aria-controls="menu" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></svg></button>
   </div>
-  <nav id="dock"></nav>
-  <noscript><a href="https://github.com/haluu07">Xem hồ sơ GitHub · View profile</a></noscript>
+ </div>
+</header>
+<main>
+ <section id="home">
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <div class="wrap hero">
+   <div class="copy">
+    <div class="eyebrow"><span class="pulse"></span><span data-en="Thai Nguyen, Vietnam">Thái Nguyên, Việt Nam</span></div>
+    <h1>Lưu Thế Hà</h1>
+    <p class="role">Software Developer <em>&amp;</em> AI Engineer</p>
+    <p class="intro" data-en="I build backend services and deploy AI models, from detecting plant diseases to coordinating agents in a 3D office.">Mình phát triển backend và đưa AI vào ứng dụng thực tế, từ nhận diện bệnh cây đến điều phối tác tử trong văn phòng 3D.</p>
+    <div class="actions">
+     <a class="button primary" href="#projects"><span data-en="Explore projects">Khám phá dự án</span><svg viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+     <a class="button" target="_blank" rel="noopener" href="https://www.linkedin.com/in/l%C6%B0u-h%C3%A0-989946305/"><b class="in">in</b> LinkedIn <svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+   </div>
+   <div id="orbit">
+    <canvas id="far" aria-hidden="true"></canvas>
+    <div class="portrait"><img src="media/ha.jpg" alt="Lưu Thế Hà" width="460" height="460"></div>
+    <canvas id="near" aria-hidden="true"></canvas>
+   </div>
+   <div class="base">
+    <a href="#projects" class="scroll"><svg viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg><span data-en="Scroll to explore">Cuộn để khám phá</span></a>
+    <span class="rule"></span>
+    <a class="launch" href="#terminal"><svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8 0h7"/></svg> HALUU OS</a>
+   </div>
+  </div>
+ </section>
+ <section class="wrap block" id="projects">
+  <div class="over"><span>01</span> / <span data-en="Selected work">Dự án tiêu biểu</span></div>
+  <h2 data-en="Selected projects">Dự án nổi bật</h2>
+  <div class="gallery"></div>
+ </section>
+ <section class="wrap block split" id="experience">
+  <div><div class="over"><span>02</span> / <span data-en="Career &amp; education">Công việc và học vấn</span></div>
+  <h2 data-en="Experience">Kinh nghiệm</h2></div>
+  <div class="timeline">
+   <article><small data-en="From Oct 2025">Từ tháng 10/2025</small><h3>EXP Company</h3><b data-en="AI Engineering Intern">Thực tập sinh kỹ sư AI</b>
+   <p data-en="Integrated AI and blockchain into commercial applications. Deployed models and optimized their integration into production systems.">Tích hợp AI và blockchain vào ứng dụng thương mại. Triển khai mô hình và tối ưu cách hệ thống vận hành các mô hình trong môi trường thực tế.</p></article>
+   <article><small>03/2025 — 05/2025</small><h3>HachiTech Solution</h3><b data-en="Software Development Intern">Thực tập sinh phát triển phần mềm</b>
+   <p data-en="Worked with the backend team on API design, unit tests and application maintenance.">Cùng nhóm backend thiết kế API, viết kiểm thử đơn vị và tham gia bảo trì ứng dụng.</p></article>
+   <article><small data-en="From 2023">Từ năm 2023</small><h3>ICTU</h3><b data-en="International Information Technology">Công nghệ thông tin quốc tế</b>
+   <p data-en="Thai Nguyen University of Information and Communication Technology · IELTS 6.0">Trường Đại học Công nghệ Thông tin và Truyền thông, Đại học Thái Nguyên · IELTS 6.0</p></article>
+  </div>
+ </section>
+ <section class="wrap block split" id="skills">
+  <div><div class="over"><span>03</span> / <span data-en="Technical toolkit">Công nghệ</span></div><h2 data-en="Skills">Kỹ năng</h2></div>
+  <div class="skill-list"></div>
+ </section>
+ <section class="wrap block" id="awards">
+  <div class="over"><span>04</span> / <span data-en="Recognition">Giải thưởng và chứng nhận</span></div>
+  <h2 data-en="Awards &amp; honors">Thành tích</h2>
+  <div class="award-list"></div>
+ </section>
+ <section class="wrap block" id="city">
+  <div class="over"><span>05</span> / <span data-en="Public activity">Hoạt động công khai</span></div>
+  <h2>GitHub City</h2>
+  <div id="data"></div>
+ </section>
 </main>
+<footer class="wrap">
+ <div class="end"><div><small>@haluu07</small><h2 data-en="Let's connect">Kết nối với mình</h2></div>
+ <div class="actions"><a class="button primary" href="https://www.linkedin.com/in/l%C6%B0u-h%C3%A0-989946305/" rel="noopener" target="_blank">LinkedIn ↗</a><a class="button" href="https://github.com/haluu07" rel="noopener" target="_blank">GitHub ↗</a></div></div>
+ <div class="base"><a href="#home">Lưu Thế Hà ↑</a><span class="rule"></span><a href="#terminal">HALUU OS</a></div>
+</footer>
 <dialog aria-labelledby="title">
-  <div class="bar"><img id="appIcon" alt=""><h2 id="title"></h2><div class="tools"><button id="expand"></button><button id="close"></button></div></div>
-  <div id="content"></div>
+ <div class="bar"><b id="title"></b><div class="tools"><button id="expand"></button><button id="close"></button></div></div>
+ <div id="content"></div>
 </dialog>
-</body></html>
-
-
+<script src="city.js"></script>
+<script src="orbit.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

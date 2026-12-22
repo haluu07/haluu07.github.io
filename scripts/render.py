@@ -1,86 +1,75 @@
-"""Render the public profile's scheduled artwork and motion-free alternatives."""
+"""Render GitHub profile artwork in animated and motion-free variants."""
 import base64
 import json
 import math
 import random
-import re
 import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from xml.etree import ElementTree
+from html import escape
 
 root=Path('live')
 data=json.loads((root/'activity.json').read_text())
 days=data['days']
-palette=['#223956','#3b8fc1','#37dec4','#9690ff','#ffba6d']
-rng=random.Random(73)
+palette=['#223553','#5584e4','#72ceff','#a38aff','#fabb72']
 def save(name,svg):
     ElementTree.fromstring(svg)
     (root/(name+'.svg')).write_text(svg,encoding='utf-8')
 
 def wrap(w,h,body,title):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{w*2}" height="{h*2}" viewBox="0 0 {w} {h}">
-<title>{title}</title><defs><linearGradient id="bg" x2="1" y2=".75"><stop stop-color="#061228"/><stop offset=".68" stop-color="#142751"/><stop offset="1" stop-color="#091633"/></linearGradient></defs>
-<rect width="{w}" height="{h}" fill="url(#bg)" rx="15"/>{body}</svg>'''
+<title>{title}</title><defs><linearGradient id="bg" x2="1" y2=".75"><stop stop-color="#070911"/><stop offset=".68" stop-color="#101a33"/><stop offset="1" stop-color="#0a0c19"/></linearGradient></defs>
+<rect width="{w}" height="{h}" fill="url(#bg)" rx="16"/>{body}</svg>'''
 
-def hero(mode):
-    source=Path('scripts/hero.template').read_text(encoding='utf8')
-    file='night' if mode=='night' else 'day'
-    img=base64.b64encode(Path(f'scripts/{file}.jpg').read_bytes()).decode()
-    bg=f'<image y="-53" width="720" height="405" xlink:href="data:image/jpeg;base64,{img}"/>'
-    if mode!='night':
-        source=source.replace('class="wind','style="display:none" class="wind').replace('class="comet"','display="none" class="comet"')
-        bg+='<rect width="720" height="250" fill="#041431" opacity=".12"/>'
-    if mode=='dusk':
-        bg+='<linearGradient id="amber" x2=".9" y2=".4"><stop stop-color="#3b0e53" stop-opacity=".72"/><stop offset=".71" stop-color="#ee5467" stop-opacity=".46"/><stop offset="1" stop-color="#ff932e" stop-opacity=".27"/></linearGradient><rect width="720" height="250" fill="url(#amber)"/>'
-    text=source.replace('BACKGROUND',bg)
-    badge=f'''<g transform="translate(44 198)">
-<rect rx="5" width="167" height="26" fill="#79ffdb"/>
-<text x="13" y="17.5" font-family="monospace" font-size="12" font-weight="bold" letter-spacing="1" fill="#051e33">OPEN HALUU OS</text>
-<path d="M139 13h14m-5-5 5 5-5 5" fill="none" stroke="#051e33" stroke-width="2"/></g>
-<g transform="translate(373 67)"><rect width="30" height="17" rx="5" fill="#e8fffa"/><path d="M24 14v8l-8-8" fill="#e8fffa"/>
-<path d="M10 5h4v2h2V5h4v6h-3v2h-4v-2h-3z" class="pulse" fill="#f76b72"/></g>'''
-    text=text.replace('</svg>',badge+'</svg>')
-    save('hero',text)
-    save('hero-still',text[:text.index('@media (prefers-reduced-motion:')]+text[text.index('</style>'):])
+def embedded(name):
+    return 'data:image/jpeg;base64,'+base64.b64encode(Path('media/'+name+'.jpg').read_bytes()).decode('ascii')
 
-def dragon(still):
-    # Each stop on the flight path is a non-empty public calendar cell.
-    cells=[]
-    routes=[]
-    for week in range(math.ceil(len(days)/7)):
-        rows=list(enumerate(days[week*7:week*7+7]))
-        if week%2:rows.reverse()
-        for day,(date,n,level) in rows:
-            x,y=34+16*week,30+16*day
-            cells.append((x,y,level))
-            if n:routes.append((x,y))
-    points=[(-4,75)]+routes+[(934,75)]
-    distances=[0]
-    for a,b in zip(points,points[1:]):
-        distances.append(distances[-1]+math.dist(a,b))
-    duration=27
-    sub=Path('art/dragon.svg').read_text().split('>',1)[1].split('</svg>')[0]
-    art=f'<defs><g id="face">{sub}</g><path id="route" d="M'+ ' '.join(f'{x} {y}' for x,y in points)+'"/></defs>'
-    j=0
-    for x,y,level in cells:
-        art+=f'<rect x="{x-6}" y="{y-6}" width="12" height="12" rx="2" fill="{palette[0]}"/>'
-        if level:
-            j+=1
-            t=distances[j]/distances[-1]
-            anim='' if still else f'<animate attributeName="opacity" begin="-5s" values="1;1;0;0;1;1" dur="{duration}s" keyTimes="0;{t-.001:.5f};{t:.5f};{min(.995,t+.18):.5f};{min(.998,t+.215):.5f};1" repeatCount="indefinite"/>'
-            art+=f'<rect x="{x-6}" y="{y-6}" width="12" height="12" rx="2" fill="{palette[level]}">{anim}</rect>'
-    for i in range(11,-1,-1):
-        if i:
-            r=7-i*.36
-            part=f'<path d="M-4 -3 0 -11 5 -3" fill="#ffb955"/><rect x="{-r}" y="{-r}" width="{2*r}" height="{2*r}" rx="2" fill="#1ba996"/><path d="M{-r} {-r}h{2*r}v{r}h{-2*r}z" fill="#9dffcf"/>'
-        else:
-            part='<use xlink:href="#face" transform="translate(-23 -18) scale(1.7)"/>'
-        if still:
-            art+=f'<g transform="translate({647-i*10} {76+9*math.sin(i/2):.1f})">{part}</g>'
-        else:
-            art+=f'<g>{part}<animateMotion dur="{duration}s" begin="{-5+i*.076:.3f}s" repeatCount="indefinite" calcMode="paced"><mpath xlink:href="#route"/></animateMotion></g>'
-    save('dragon'+('-still' if still else ''),wrap(900,156,art,'HALUU07 · GitHub activity · '+days[0][0]+' / '+days[-1][0]))
+def text(x,y,value,size=17,col='#eef4ff',weight=600,extra=''):
+    return f'<text x="{x}" y="{y}" font-family="Inter,Arial,sans-serif" font-size="{size}" font-weight="{weight}" fill="{col}" {extra}>{escape(value)}</text>'
+
+def portrait(still,period):
+    rng=random.Random(7)
+    name=Path('scripts/wordmark.path').read_text()
+    hue={'night':'#4246bb','dusk':'#b15a94','day':'#207fca'}[period]
+    body=f'''<defs><clipPath id="cut"><circle cx="672" cy="163" r="104"/></clipPath>
+<radialGradient id="sky"><stop stop-color="{hue}"/><stop offset="1" stop-color="{hue}" stop-opacity="0"/></radialGradient>
+<linearGradient id="role"><stop stop-color="#7ed7ff"/><stop offset="1" stop-color="#b697ff"/></linearGradient>
+<radialGradient id="ball" cx=".38" cy=".28" r=".73"><stop stop-color="white"/><stop offset=".25" stop-color="#87b6ff"/><stop offset=".62" stop-color="#384cc3"/><stop offset=".9" stop-color="#0b1951"/><stop offset="1" stop-color="#8d99ff"/></radialGradient>
+<clipPath id="edge"><rect width="900" height="326" rx="16"/></clipPath></defs><g clip-path="url(#edge)">
+<circle cx="672" cy="163" r="299" fill="url(#sky)" opacity=".69"/>'''
+    for i in range(158):
+        x,y=rng.randrange(900),rng.randrange(326)
+        if 30<x<448 and 45<y<280:continue
+        body+=f'<circle cx="{x}" cy="{y}" r="{rng.choice([.6,.9,1.15])}" fill="#a3c3ff" opacity="{rng.uniform(.2,.85):.2f}"/>'
+    for j in range(22):
+        body+=f'<path stroke="#8c9bff" stroke-width=".8" opacity=".115" fill="none" d="M-40 {318+j*2} Q235 {265+j} 443 {301+j*2}T962 {190+j*5}"/>'
+    body+=f'<circle cx="49" cy="53" r="4" fill="#89d8ff"/>'+text(65,58,'HALUU07',15,'#a4caff',700,'letter-spacing="3"')
+    body+=f'<path fill="#f6f8ff" transform="translate(-10 -26) scale(1.31)" d="{name}"/>'
+    body+=text(44,202,'Software Developer & AI Engineer',23,'url(#role)',700)
+    body+='<rect x="44" y="235" rx="21" width="177" height="42" fill="#eff5ff"/>'
+    body+=text(64,262,'View portfolio',16,'#0b1530',700)+'<path d="M182 262l13-13m-13 0h13v13" fill="none" stroke="#0b1530" stroke-width="2"/>'
+    body+='<g transform="translate(672 163)">'
+    for i,(a,rx,ry) in enumerate([(-32,190,84),(24,174,102),(53,155,116),(-21,205,83),(-27,193,79),(-12,163,125)]):
+        motion='' if still else f'<animateTransform attributeName="transform" type="rotate" values="{a};{a+21};{a}" dur="{9+i*1.7}s" repeatCount="indefinite"/>'
+        body+=f'<g transform="rotate({a})">{motion}<ellipse rx="{rx}" ry="{ry}" fill="none" stroke="url(#role)" opacity=".55" stroke-width=".9"/>'
+        if i in (1,3,5):
+            point='' if still else f'<animateMotion dur="{11+i}s" begin="-{i*3}s" repeatCount="indefinite" path="M{rx} 0a{rx} {ry} 0 1 0 -{rx*2} 0a{rx} {ry} 0 1 0 {rx*2} 0"/>'
+            pos=f'cx="{rx}"' if still else ''
+            body+=f'<circle {pos} r="{8+i%3}" fill="url(#ball)">{point}</circle>'
+        body+='</g>'
+    body+=f'</g><circle cx="672" cy="163" r="109" fill="#13234e" stroke="url(#role)" stroke-width="3"/><image x="568" y="59" width="208" height="208" clip-path="url(#cut)" xlink:href="{embedded("ha")}"/>'
+    for i in range(10):
+        body+=f'<path stroke="url(#role)" stroke-width=".86" opacity=".35" fill="none" d="M481 {204+i*3} C478 {326-i*2},850 {233+i*4},863 {97+i*2}"/>'
+    body+='</g>'
+    save('portrait'+('-still' if still else ''),wrap(900,326,body,'Lưu Thế Hà · Software Developer &amp; AI Engineer'))
+
+def project(key,title,stack):
+    body=f'<clipPath id="screen"><rect x="18" y="16" width="374" height="191" rx="10"/></clipPath><image x="18" y="16" width="374" height="191" preserveAspectRatio="xMidYMid slice" clip-path="url(#screen)" xlink:href="{embedded(key)}"/>'
+    body+='<circle cx="205" cy="111" r="23" stroke="#eff7ff" fill="#0c1735" fill-opacity=".86"/><path d="M199 102v18l15-9z" fill="white"/>'
+    body+=text(19,240,title,22)+text(19,265,stack,14,'#abc2ea',400)
+    body+='<path d="M365 239l17-17m-16 0h16v16" fill="none" stroke="#a0c8ff" stroke-width="2"/>'
+    save('work-'+key,wrap(410,284,body,title))
 def label(x,y,s,size=16,color='#bed3ef',extra=''):
     return f'<text x="{x}" y="{y}" fill="{color}" font-family="monospace" font-weight="bold" font-size="{size}" {extra}>{s}</text>'
 
@@ -107,7 +96,7 @@ def city(still):
             flicker='' if still else f'<animate attributeName="opacity" values="1;.25;1" dur="{rng.uniform(1,3):.1f}s" repeatCount="indefinite"/>'
             art+=f'<path d="M0 {-h}v-8" stroke="#c3fdff"/><circle cy="{-h-8}" r="2" fill="#feebaa">{flicker}</circle>'
         art+='</g>'
-    art+=label(32,39,'HALUU07  /  GITHUB CITY',17,'#7bffe0','letter-spacing="2"')
+    art+=label(32,39,'HALUU07  /  GITHUB CITY',17,'#9bc7ff','letter-spacing="2"')
     art+=label(30,96,f"{data['total']:,}",45,'#fff')+label(198,94,'CONTRIBUTIONS',18)
     art+=label(33,127,days[0][0]+'  /  '+days[-1][0],15)
     for i,(key,text) in enumerate([('active','ACTIVE DAYS'),('best','BEST STREAK')]):
@@ -116,14 +105,17 @@ def city(still):
     total=data['total']
     art+=label(33,248,'LV. '+str(total//100+1),19,'#ffcf7a')+label(252,248,str(total%100)+' / 100 XP',15)
     art+='<rect x="34" y="262" width="323" height="8" fill="#25395a" rx="4"/>'
-    art+=f'<rect x="34" y="262" width="{3.23*(total%100):.1f}" height="8" fill="#7bffe0" rx="4"/>'
+    art+=f'<rect x="34" y="262" width="{3.23*(total%100):.1f}" height="8" fill="#9bc7ff" rx="4"/>'
     save('city'+('-still' if still else ''),wrap(900,307,art,'GitHub City · 1 contribution = 1 XP · 100 XP per level'))
 
 if __name__=='__main__':
     hr=datetime.now(timezone(timedelta(hours=7))).hour
     scene='night' if hr<5 or hr>=18 else 'day' if hr<13 else 'dusk'
-    print('World:',scene,'· public activity through',days[-1][0])
-    hero(sys.argv[1] if len(sys.argv)>1 else scene)
+    print('Theme:',scene,'· public activity through',days[-1][0])
     for still in [False,True]:
-        dragon(still)
+        portrait(still,scene)
         city(still)
+    project('office','AI Office 3D','React · Three.js · WebSocket')
+    project('proteus','Proteus OS','FastAPI · FIWARE · Hasura')
+    project('agri','ICTU OpenAgri','Flutter · FastAPI · NGSI-LD')
+    project('video','VideoTeaching','Python · VieNeu-TTS · FFmpeg')

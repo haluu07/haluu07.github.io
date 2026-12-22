@@ -1,11 +1,10 @@
 // Orthographic 3D rasterizer. Each day is a cuboid, sorted by depth before drawing.
-export function mountCity(root,{days},t,motion){
+function mountCity(root,{days},t,motion){
  const hint=t('Kéo để xoay, chạm nhà để xem ngày. Dùng phím ← → để duyệt từng ngày.','Drag to orbit, tap a building to inspect it. Use ← → to step through dates.')
  root.insertAdjacentHTML('beforeend',`<canvas id="town" tabindex="0" aria-label="${hint}"></canvas>
  <div class="controls"><button class="btn" aria-label="${t('Xoay trái','Rotate left')}">↶</button><button class="btn" aria-label="${t('Xoay phải','Rotate right')}">↷</button>
  <button class="btn" aria-label="${t('Thu nhỏ','Zoom out')}">−</button><button class="btn" aria-label="${t('Phóng to','Zoom in')}">+</button><button class="btn" aria-label="${t('Đặt lại','Reset')}">⌂</button><output></output></div>
- <small>${hint} ${t('Mỗi ô là một ngày. Tòa nhà càng cao, số đóng góp càng nhiều.','One tile per day. Taller buildings mean more contributions.')}</small>
- <img id="dragon" src="live/dragon${motion?'':'-still'}.svg" alt="${t('Rồng pixel và lịch đóng góp','Pixel dragon and activity calendar')}">`)
+ <small>${hint} ${t('Mỗi ô là một ngày. Tòa nhà càng cao, số đóng góp càng nhiều.','One tile per day. Taller buildings mean more contributions.')}</small>`)
  const c=root.querySelector('canvas'),g=c.getContext('2d'),out=root.querySelector('output')
  const size=Math.ceil(Math.sqrt(days.length)),half=(size-1)/2
  const cap=Math.max(1,...days.map(d=>d[1]))
