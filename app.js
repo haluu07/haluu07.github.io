@@ -31,6 +31,7 @@ function tool(id,key,name){
 function controls(){
  document.body.classList.toggle('day',day)
  document.body.classList.toggle('still',!motion)
+ window.dispatchEvent(new Event('preferences'))
  tool('theme',day?'moon':'sun',day?t('Nền tối','Dark mode'):t('Nền sáng','Light mode'))
  tool('motion',motion?'pause':'play',motion?t('Dừng hiệu ứng','Pause effects'):t('Bật hiệu ứng','Play effects'))
  tool('close','close',t('Đóng','Close'))
@@ -46,6 +47,7 @@ $('#language').onclick=()=>{
  const url=new URL(location.href)
  url.searchParams.set('lang',vi?'en':'vi')
  save('lang',vi?'en':'vi')
+ try{sessionStorage.setItem('switchTo',url.href)}catch{}
  location.href=url.href
 }
 function menu(show){
@@ -59,7 +61,11 @@ document.addEventListener('keydown',e=>{
  if(!modal.open&&e.key==='/'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();location.hash='terminal'}
 })
 controls()
-const scene=orbits(()=>motion&&!modal.open)
+const scene=orbits(()=>motion&&!modal.open&&(!flight.active||document.body.classList.contains('arriving')))
+window.addEventListener('landed',scene.restart)
+$('#replay').onclick=()=>flight.play(true)
+$('#ignite').ariaLabel=$('#ignite').title=t('Tăng tốc quỹ đạo','Accelerate orbit')
+$('.scroll').ariaLabel=t('Cuộn để khám phá','Scroll to explore')
 $('#theme').onclick=()=>{day=!day;save('mode',day?'day':'night');controls();scene.restart()}
 $('#motion').onclick=()=>{motion=!motion;save('motion',motion?'on':'off');controls();scene.restart()}
 reduced.onchange=()=>{motion=!reduced.matches&&read('motion')!=='off';controls();scene.restart()}
@@ -81,7 +87,10 @@ function project(key){
  const [name,repo,stack,work,caption]=projects[key], url='https://github.com/'+repo
  return `<section class="detail">
  <div class="row"><a class="back" href="#projects">← ${t('Tất cả dự án','All projects')}</a><span>${Object.keys(copy).indexOf(key)+1} / 4</span></div>
- <video controls muted playsinline preload="none" aria-label="${caption}" poster="${media(key,'jpg')}" src="${media(key,'mp4')}"></video>
+ <div class="movie">
+  <video controls muted playsinline preload="none" aria-label="${caption}" poster="${media(key,'jpg')}"></video>
+  <span role="status" hidden>${t('Đang tải video…','Loading video…')}</span>
+ </div>
  <small>${caption}</small>
  <h3>${name}</h3><b class="stack">${stack}</b><p>${work}</p>
  <div class="actions"><a class="button primary" href="${url}" target="_blank" rel="noopener">${github} ${t('Mã nguồn','Repository')}</a>
@@ -126,13 +135,23 @@ function terminal(){
   else if(cmd==='skills')print(tech.map(a=>a.join('  ·  ')).join('\n'))
   else if(['projects','city','awards'].includes(cmd)||Object.hasOwn(projects,cmd))location.hash=cmd
   else if(cmd==='tea')print(t('🍵 Mời bạn một chén chè Thái Nguyên. Thử gõ dragon nhé!','🍵 A cup of Thái Nguyên tea for you. Try dragon!'))
-  else if(cmd==='dragon'){closeWindow();window.scrollTo(0,0);scene.boost()}
+  else if(cmd==='dragon'){closeWindow();window.scrollTo({top:0,behavior:'instant'});scene.boost()}
   else if(cmd==='exit')closeWindow()
   else print(t('Chưa có lệnh này. Gõ help để xem danh sách.','Unknown command. Type help for the list.'))
   content.scrollTop=content.scrollHeight
  }
 }
-const media=(key,ext)=>window.films?.[key+'.'+ext]||'media/'+key+'.'+ext
+const media=(key,ext)=>window.films ? window.films[key+'.'+ext] : 'media/'+key+'.'+ext
+function attachClip(key){
+ const video=$('.movie video'),src=media(key,'mp4')
+ if(!video||modal.dataset.app!==key)return
+ $('.movie span').hidden=!!src
+ if(src)video.src=src
+}
+function receiveClip(key,src){
+ window.films[key+'.mp4']=src
+ attachClip(key)
+}
 const copy={
  proteus:t('Bản sao số và trợ lý AI cho nền tảng quản lý nhiều tổ chức, với dữ liệu cập nhật theo thời gian thực.','A real-time digital twin and AI assistant for a multi-tenant enterprise platform.'),
  agri:t('Phát hiện bệnh cây với YOLOv10 và gợi ý cây trồng dựa trên dữ liệu đất từ 32 tỉnh thành.','Plant disease detection with YOLOv10 and crop suggestions based on soil data from 32 provinces.'),
@@ -141,7 +160,10 @@ const copy={
 }
 $('.gallery').innerHTML=Object.keys(copy).map(key=>{
  const [name,,stack]=projects[key]
- return `<a class="work" href="#${key}"><div class="screen"><img loading="lazy" src="${media(key,'jpg')}" alt="" width="800" height="450"><i></i><span>${icon('play')}</span></div><h3>${name} ${icon('external')}</h3><p>${copy[key]}</p><div class="tags">${stack.split(' · ').map(s=>'<span>'+s+'</span>').join('')}</div></a>`
+ return `<a class="work" href="#${key}"><div class="screen">
+  <div class="preview"><img loading="lazy" src="${media(key,'jpg')}" alt="" width="800" height="450"></div>
+  <i></i><span>${icon('play')}</span><div class="elapsed"></div>
+ </div><h3>${name} ${icon('external')}</h3><p>${copy[key]}</p><div class="tags">${stack.split(' · ').map(s=>'<span>'+s+'</span>').join('')}</div></a>`
 }).join('')
 $('.skill-list').innerHTML=tech.map(([name,...items])=>`<section><h3>${name}</h3><div class="tags">${items.map(n=>'<span>'+n+'</span>').join('')}</div></section>`).join('')
 $('.award-list').innerHTML=awards.map(([,title,where,medal],i)=>{
@@ -157,22 +179,11 @@ document.querySelectorAll('.screen').forEach(card=>{
  }
  card.onpointerleave=()=>card.style.transform=''
 })
-const reveal=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
- if(!isIntersecting)return
- reveal.unobserve(target)
- if(motion)target.animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:630,easing:'cubic-bezier(.2,.6,.3,1)'})
-}),{threshold:.08})
-document.querySelectorAll('h2,.work,.timeline article,.award,.skill-list section').forEach(el=>reveal.observe(el))
-const links=[...document.querySelectorAll('nav a')]
-const active=new IntersectionObserver(entries=>{
- for(const e of entries)if(e.isIntersecting)links.forEach(a=>a.classList.toggle('active',a.hash==='#'+e.target.id))
-},{rootMargin:'-100px 0px -120px'})
-document.querySelectorAll('main>section').forEach(el=>active.observe(el))
 async function city(){
  let data=window.calendar
  if(!data)try{data=await (await fetch('live/activity.json')).json()}catch{}
  $('#data').innerHTML=stats(data)
- if(data)mountCity($('#data'),data,t,motion)
+ if(data)mountCity($('#data'),data,t,()=>motion)
 }
 city()
 function render(){
@@ -180,15 +191,17 @@ function render(){
  if(!Object.hasOwn(projects,key)&&key!=='terminal'){
    if(modal.open)modal.close()
    modal.classList.remove('big');content.replaceChildren();scene.restart()
+   window.dispatchEvent(new Event('preferences'))
    if(key==='profile')$('#experience').scrollIntoView()
    return
  }
  $('#title').textContent=key==='terminal'?'HALUU OS':projects[key][0]
+ flight.stop()
  modal.dataset.app=key
  content.replaceChildren();content.scrollTop=0
  if(!modal.open){modal.showModal();controls()}
  if(key==='terminal')terminal()
- else content.innerHTML=project(key)
+ else {content.innerHTML=project(key);attachClip(key)}
 }
 function closeWindow(){
  const suffix=modal.dataset.app==='terminal'?'':'#projects'

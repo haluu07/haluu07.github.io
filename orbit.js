@@ -2,7 +2,8 @@
 function orbits(isMoving){
  const node=document.querySelector('#orbit'), home=document.querySelector('#home')
  const far=document.querySelector('#far'),near=document.querySelector('#near'),sky=document.querySelector('#stars')
- let size,w,h,px=0,py=0,x=0,y=0,t=0,last=0,frame,visible=true,flare=0
+ let size,w,h,px=0,py=0,x=0,y=0,t=0,last=0,frame,visible=true,flare=0,centerX,centerY
+ const horizon=home.querySelector('.horizon')
  const tau=2*Math.PI,cos=Math.cos,sin=Math.sin
  let seed=793
  function random(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -16,6 +17,8 @@ function orbits(isMoving){
  let back,front,field
  function resize(){
   size=node.offsetWidth;w=home.clientWidth;h=home.clientHeight
+  const box=node.getBoundingClientRect(),area=home.getBoundingClientRect()
+  centerX=box.left-area.left+size/2;centerY=box.top-area.top+size/2
   back=configure(far,size,size);front=configure(near,size,size);field=configure(sky,w,h)
   paint()
  }
@@ -41,17 +44,36 @@ function orbits(isMoving){
    g.beginPath();g.arc(a*w+8*sin(t*.25+f)+x*r*12,b*h+5*cos(f+t*.22),r*1.22+.27,0,tau);g.fill()
   }
   g.globalAlpha=1
-  for(let j=0;j<30;j++){
-   const a=j/29
-   g.strokeStyle='rgba('+(day?'68,100,216':'108,145,255')+','+(.045+.095*sin(a*Math.PI))+')'
-   g.lineWidth=.8;g.beginPath()
-   for(let i=0;i<=120;i++){
-    const p=i/120
-    const v=h*(.864+.032*sin(p*8+t*.53+a*1.7)+.065*a-.15*p*p+.027*cos(p*11-a*3+t*.39)+.073*sin(p*5.2+a*2.2+t*.13))
-    g.lineTo(p*w,v)
-   }
-   g.stroke()
+  // Parallax, occasional meteors and a burst of starlight from the portrait.
+  const scroll=isMoving()?Math.min(1,Math.max(0,-home.getBoundingClientRect().top/h)):0
+  horizon.style.transform='translate('+(-x*.85)+'%, '+(-y*.8+scroll*8)+'%) scale('+(1.026+scroll*.22)+')'
+  for(let i=0;i<3;i++){
+   const p=(t+3.1*i)%9.4/1.16
+   if(p>=1)continue
+   const u=w*([.52,.98,.71][i]-.36*p),v=h*(.05*i+.28*p)
+   const dx=w*.135,dy=h*.105
+   const line=g.createLinearGradient(u,v,u+dx,v-dy)
+   line.addColorStop(0,day?'#4961c6':'#deffff')
+   line.addColorStop(.2,'#739fff98');line.addColorStop(1,'#729aff00')
+   g.globalAlpha=sin(p*Math.PI)*.78;g.strokeStyle=line
+   g.lineWidth=1.25;g.beginPath();g.moveTo(u,v);g.lineTo(u+dx,v-dy);g.stroke()
+   spark(g,u,v,10)
   }
+  if(flare>.012){
+   const age=1-flare
+   g.lineWidth=1.3;g.strokeStyle=day?'#455be1':'#cafaff'
+   for(const [a,b,s,angle] of lights){
+    const r=size*(.2+age*(.32+2.3*b))
+    const trail=size*age*flare*(.09+a*.58)
+    g.globalAlpha=flare*s
+    g.beginPath()
+    g.moveTo(centerX+r*cos(angle),centerY+r*sin(angle))
+    g.lineTo(centerX+(r+trail)*cos(angle),centerY+(r+trail)*sin(angle))
+    g.stroke()
+   }
+   g.globalAlpha=flare*.8;g.beginPath();g.arc(centerX,centerY,size*(.21+age*.68),0,tau);g.stroke()
+  }
+  g.globalAlpha=1
  }
  function paint(){
   if(!size)return
@@ -64,7 +86,7 @@ function orbits(isMoving){
    const k=size*1.85/(1.85-Z)
    return [mid+(X*cos(angle)-Y*sin(angle))*k,mid+(X*sin(angle)+Y*cos(angle))*k,Z,k]
   }
-  const tilt=1.105+.048*sin(.34*t)+.078*y,rot=-.442+.065*sin(t*.28)+x*.12+.12*flare
+  const tilt=1.063+.036*sin(.34*t)+.072*y,rot=-.442+.085*sin(t*.28)+x*.21+.25*flare
   const plane=(a,r,d=0,q=0)=>project(a,r,tilt+d,rot+q)
   // Fine filaments form a twisting luminous ribbon around the primary orbit.
   for(let l=0;l<24;l++){
@@ -72,7 +94,7 @@ function orbits(isMoving){
     const a=.36+.046*f
     const base=tilt+.075*f
     const stroke=rot+.056*f
-    const alpha=l===0||l===23?.63:.10+.11*sin(f*Math.PI)
+    const alpha=l===0||l===23?.75:.13+.18*sin(f*Math.PI)
     const col=l%3===0?'155,123,255':'88,174,255'
     for(let layer=0;layer<2;layer++){
      const g=layer?front:back
@@ -86,8 +108,18 @@ function orbits(isMoving){
      g.strokeStyle='rgba('+col+','+alpha+')';g.lineWidth=l===0?1.45:.74;g.stroke()
     }
   }
-  // A second family of orbits sweeps behind the portrait.
-  for(let j=0;j<5;j++){
+  // Graduations on the two concentric rings rotate in opposite directions.
+  for(let ring=0;ring<2;ring++){
+   back.save()
+   back.translate(mid,mid)
+   back.rotate(t*(ring?.084:-.145))
+   back.strokeStyle=ring?'#95bcff94':'#a4e4ffbb'
+   back.lineWidth=ring?.9:1.4
+   back.setLineDash(ring?[1.2,size*.006]:[size*.061,size*.035])
+   back.beginPath();back.arc(0,0,size*(ring?.245:.226),0,tau);back.stroke()
+   back.restore()
+  }
+  for(let j=0;j<3;j++){
    const g=back;g.lineWidth=j===1?1.1:.72
    g.strokeStyle=['#92bfff6e','#a1ceff91','#637cee77','#a273ff8a','#b5e4ff55'][j]
    g.beginPath()
@@ -108,25 +140,45 @@ function orbits(isMoving){
    const [u,v,z,k]=plane(a+t*velocity,r,d,q)
    if(Math.hypot(u-mid,v-mid)>size*.218||z<0)ball(z<0?back:front,u,v,k*b,b>.02)
   }
-  for(let j=0;j<4;j++){
-   const [u,v,z]=plane(t*.54+j*1.57,.386,.04,.02);spark(z>0?front:back,u,v,size*.035)
+  // Depth-sorted long-exposure trails attached to moving points of light.
+  for(let j=0;j<3;j++){
+   const a=t*.63+j*tau/3
+   let [u,v,z]=plane(a,.389,.04,.02)
+   spark(z>0?front:back,u,v,size*.05)
+   for(let n=1;n<=26;n++){
+    const [m,b,d]=plane(a-n*.033,.389,.04,.02)
+    const g=d>0?front:back
+    g.globalAlpha=(1-n/27)*.86
+    g.beginPath();g.moveTo(u,v);g.lineTo(m,b)
+    g.lineWidth=size*.008;g.strokeStyle=j===1?'#9567ff66':'#4278ff55';g.stroke()
+    g.lineWidth=size*.0022;g.strokeStyle=j===1?'#e8aeff':'#91eaff';g.stroke()
+    g.globalAlpha=1;u=m;v=b
+   }
   }
  }
  function loop(ms){
   if(!visible||document.hidden||!isMoving())return
-  if(ms-last>=32){
-   t+=Math.min(.055,(ms-last)/1000)*(1+flare*3)
-   x+=(px-x)*.09;y+=(py-y)*.09;flare*=.95
+  if(ms-last>=1000/60-1){
+   const dt=Math.min(.055,(ms-last)/1000)
+   t+=dt*(1+flare*8)
+   const ease=1-Math.exp(-dt*5)
+   x+=(px-x)*ease;y+=(py-y)*ease;flare*=Math.exp(-dt*3.1)
    paint();last=ms
   }
   frame=requestAnimationFrame(loop)
  }
- function restart(){cancelAnimationFrame(frame);paint();frame=requestAnimationFrame(loop)}
+ function restart(){
+  cancelAnimationFrame(frame)
+  if(!isMoving())x=y=px=py=flare=0
+  paint();frame=requestAnimationFrame(loop)
+ }
  new ResizeObserver(resize).observe(home)
  new IntersectionObserver(([ent])=>{visible=ent.isIntersecting;restart()}).observe(home)
  document.addEventListener('visibilitychange',restart)
- home.addEventListener('pointermove',e=>{px=e.clientX/w*2-1;py=e.clientY/h*2-1})
- node.addEventListener('pointerdown',()=>{flare=1})
+ home.addEventListener('pointermove',e=>{px=e.clientX/w*2-1;py=(e.clientY-home.getBoundingClientRect().top)/h*2-1})
+ home.addEventListener('pointerleave',()=>{px=py=0})
+ function boost(){if(isMoving())flare=1}
+ node.addEventListener('click',boost)
  resize();restart()
- return {restart,boost:()=>{flare=2.6}}
+ return {restart,boost}
 }

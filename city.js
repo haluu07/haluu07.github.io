@@ -1,5 +1,5 @@
 // Orthographic 3D rasterizer. Each day is a cuboid, sorted by depth before drawing.
-function mountCity(root,{days},t,motion){
+function mountCity(root,{days,total,active,best},t,isMoving){
  const hint=t('Kéo để xoay, chạm nhà để xem ngày. Dùng phím ← → để duyệt từng ngày.','Drag to orbit, tap a building to inspect it. Use ← → to step through dates.')
  root.insertAdjacentHTML('beforeend',`<canvas id="town" tabindex="0" aria-label="${hint}"></canvas>
  <div class="controls"><button class="btn" aria-label="${t('Xoay trái','Rotate left')}">↶</button><button class="btn" aria-label="${t('Xoay phải','Rotate right')}">↷</button>
@@ -10,7 +10,7 @@ function mountCity(root,{days},t,motion){
  const cap=Math.max(1,...days.map(d=>d[1]))
  const cells=days.map(([date,n,level],i)=>({date,n,level,i,x:i%size-half,z:Math.floor(i/size)-half,h:n?.38+Math.sqrt(n/cap)*6.5:.08}))
  const peak=cells.reduce((a,b)=>a.n>b.n?a:b)
- let angle=-.62,elevation=.48,zoom=1,w,h,drag=null,chosen=peak,points=[],frame,progress=motion?0:1
+ let angle=-.62,elevation=.48,zoom=1,w,h,drag=null,chosen=peak,points=[],frame,progress=1
  const clamp=(v,min,max)=>Math.max(min,Math.min(v,max))
  const colors=[['#1c3654','#142642','#10203c'],['#53c3d9','#267797','#124369'],['#6efad6','#1fad99','#147781'],['#a5adff','#665fda','#3f449b'],['#ffd688','#e97356','#ad4458']]
  function draw(){
@@ -25,7 +25,9 @@ function mountCity(root,{days},t,motion){
   points=[]
   for(const cell of order){
    const {x,z,n,level}=cell
-   const color=colors[level],height=.08+(cell.h-.08)*progress,r=n?.406:.464
+   const delay=.38*cell.i/cells.length
+   const growth=1-(1-clamp((progress-delay)/(1-delay),0,1))**3
+   const color=colors[level],height=.08+(cell.h-.08)*growth,r=n?.406:.464
    const corners=[[-r,-r],[r,-r],[r,r],[-r,r]]
    const top=corners.map(([a,b])=>convert(x+a,z+b,height))
    const mid=convert(x,z,height)
@@ -59,13 +61,24 @@ function mountCity(root,{days},t,motion){
   w=c.clientWidth;h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;g.setTransform(dpr,0,0,dpr,0,0);draw()
  })
  resize.observe(c)
+ const numbers=root.querySelectorAll('.stats strong')
+ const values=[total,active,best]
+ const format=new Intl.NumberFormat(document.documentElement.lang)
  let start
  function grow(ms){
   start??=ms
-  progress=1-Math.pow(1-Math.min(1,(ms-start)/1100),3);if(w)draw()
+  progress=isMoving()?clamp((ms-start)/1400,0,1):1
+  const ratio=1-(1-progress)**3
+  numbers.forEach((el,i)=>el.textContent=format.format(Math.round(values[i]*ratio)))
+  if(w)draw()
   if(progress<1)frame=requestAnimationFrame(grow)
  }
- if(motion)frame=requestAnimationFrame(grow)
+ const entry=new IntersectionObserver(([e])=>{
+  if(!e.isIntersecting)return
+  entry.disconnect()
+  if(isMoving())frame=requestAnimationFrame(grow)
+ },{threshold:.08})
+ entry.observe(c)
  function pick(e){
   const r=c.getBoundingClientRect()
   let best=Infinity
@@ -98,6 +111,6 @@ function mountCity(root,{days},t,motion){
   else {angle=-.62;zoom=1;elevation=.48;chosen=peak}
   draw()
  })
- return ()=>{resize.disconnect();cancelAnimationFrame(frame)}
+ return ()=>{entry.disconnect();resize.disconnect();cancelAnimationFrame(frame)}
 }
 

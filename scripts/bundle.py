@@ -4,7 +4,7 @@ import sys,json,base64,re
 
 def encode(file):
     path=Path(file)
-    mime={'.jpg':'image/jpeg','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2'}[path.suffix]
+    mime={'.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2'}[path.suffix]
     return 'data:'+mime+';base64,'+base64.b64encode(path.read_bytes()).decode('ascii')
 
 def read(file):
@@ -13,16 +13,24 @@ def read(file):
 page=read('index.html')
 css=re.sub(r'url\((fonts/[^)]+)\)',lambda m:'url('+encode(m[1])+')',read('style.css'))
 page=page.replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>')
-for path in ['art/logo.svg','media/ha.jpg']:
+page=page.replace('<link rel="stylesheet" href="flight.css">','<style>'+read('flight.css')+'</style>')
+for path in ['art/logo.svg','media/ha.jpg','media/horizon.webp']:
     page=page.replace('"'+path+'"','"'+encode(path)+'"')
-media={f'{name}.{ext}':encode(f'media/{name}.{ext}') for name in ['agri','proteus','video','office'] for ext in ['mp4','jpg']}
-for script in ['city','orbit','app']:
+names=['agri','video','office','proteus']
+posters={f'{name}.jpg':encode(f'media/{name}.jpg') for name in names}
+for script in ['flight','city','orbit','app','motion']:
     code=read(script+'.js')
     if script=='app':
-        code='window.calendar='+read('live/activity.json')+';\nwindow.films='+json.dumps(media)+';\n'+code
+        code='window.calendar='+read('live/activity.json')+';\nwindow.films='+json.dumps(posters)+';\n'+code
     page=page.replace('<script src="'+script+'.js"></script>','<script>\n'+code+'\n</script>')
 credits='\n'.join(read(path) for path in sorted(Path('fonts').glob('*-LICENSE.txt')))
-page=page.replace('</body>','<script type="text/plain" id="font-licenses">'+credits+'</script></body>')
+# The browser can paint and run the complete interface while it receives the
+# heavier movies. A project opened early gets its source as soon as it arrives.
+clips='\n'.join(
+    '<script>receiveClip("'+name+'","'+encode('media/'+name+'.mp4')+'")</script>'
+    for name in names
+)
+page=page.replace('</body>',clips+'\n<script type="text/plain" id="font-licenses">'+credits+'</script></body>')
 assert '<script src=' not in page and 'url(fonts/' not in page
 out=Path(sys.argv[1] if len(sys.argv)>1 else '_site/index.html')
 out.parent.mkdir(parents=True,exist_ok=True)

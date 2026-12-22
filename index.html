@@ -10,8 +10,19 @@
 <meta property="og:image" content="https://haluu07.github.io/art/cover.jpg">
 <link rel="icon" href="art/logo.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="flight.css">
 </head>
 <body>
+<div id="flight" hidden>
+ <canvas aria-hidden="true"></canvas>
+ <div class="signature" aria-hidden="true">
+  <b>HALUU<span>07</span></b>
+  <div class="meter"><i></i></div>
+  <div class="readout"><span id="phase"></span><span id="percent">000%</span></div>
+ </div>
+ <button id="skip"><span data-en="Skip intro">Bỏ qua</span><svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg></button>
+</div>
+<script src="flight.js"></script>
 <header>
  <div class="wrap nav">
   <a href="#home" class="brand"><img src="art/logo.svg" width="36" height="36" alt="">HALUU<span>07</span></a>
@@ -30,14 +41,16 @@
    <button id="burger" aria-controls="menu" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></svg></button>
   </div>
  </div>
+ <div id="progress" aria-hidden="true"></div>
 </header>
 <main>
  <section id="home">
+  <img class="horizon" src="media/horizon.webp" alt="" fetchpriority="high">
   <canvas id="stars" aria-hidden="true"></canvas>
   <div class="wrap hero">
    <div class="copy">
-    <div class="eyebrow"><span class="pulse"></span><span data-en="Thai Nguyen, Vietnam">Thái Nguyên, Việt Nam</span></div>
-    <h1>Lưu Thế Hà</h1>
+    <div class="eyebrow"><span class="pulse"></span><span data-en="Thai Nguyen, Vietnam">Thái Nguyên, Việt Nam</span><time id="clock"></time></div>
+    <h1><span>Lưu</span> <span>Thế</span> <span>Hà</span></h1>
     <p class="role">Software Developer <em>&amp;</em> AI Engineer</p>
     <p class="intro" data-en="I build backend services and deploy AI models, from detecting plant diseases to coordinating agents in a 3D office.">Mình phát triển backend và đưa AI vào ứng dụng thực tế, từ nhận diện bệnh cây đến điều phối tác tử trong văn phòng 3D.</p>
     <div class="actions">
@@ -47,11 +60,14 @@
    </div>
    <div id="orbit">
     <canvas id="far" aria-hidden="true"></canvas>
-    <div class="portrait"><img src="media/ha.jpg" alt="Lưu Thế Hà" width="460" height="460"></div>
+    <div class="portrait"><img src="media/ha.jpg" alt="Lưu Thế Hà" width="460" height="460" fetchpriority="high"></div>
     <canvas id="near" aria-hidden="true"></canvas>
+    <button id="ignite" aria-label="Tăng tốc quỹ đạo"></button>
    </div>
    <div class="base">
     <a href="#projects" class="scroll"><svg viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg><span data-en="Scroll to explore">Cuộn để khám phá</span></a>
+    <span class="rule"></span>
+    <button id="replay"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/></svg><span data-en="Replay intro">Xem lại intro</span></button>
     <span class="rule"></span>
     <a class="launch" href="#terminal"><svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8 0h7"/></svg> HALUU OS</a>
    </div>
@@ -75,7 +91,9 @@
   </div>
  </section>
  <section class="wrap block split" id="skills">
-  <div><div class="over"><span>03</span> / <span data-en="Technical toolkit">Công nghệ</span></div><h2 data-en="Skills">Kỹ năng</h2></div>
+  <div><div class="over"><span>03</span> / <span data-en="Technical toolkit">Công nghệ</span></div><h2 data-en="Skills">Kỹ năng</h2>
+   <button id="sculpture"><canvas aria-hidden="true"></canvas></button>
+  </div>
   <div class="skill-list"></div>
  </section>
  <section class="wrap block" id="awards">
@@ -101,5 +119,6 @@
 <script src="city.js"></script>
 <script src="orbit.js"></script>
 <script src="app.js"></script>
+<script src="motion.js"></script>
 </body>
 </html>
