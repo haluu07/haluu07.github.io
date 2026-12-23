@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lưu Thế Hà · Software Developer &amp; AI Engineer</title>
-<meta name="theme-color" content="#0b0b0b">
+<meta name="theme-color" content="#f8faff">
 <meta name="description" content="Lưu Thế Hà · Software Developer &amp; AI Engineer tại Thái Nguyên. Backend, AI, thị giác máy tính và hệ thống đa tác tử.">
 <meta property="og:title" content="Lưu Thế Hà · Software Developer &amp; AI Engineer">
 <meta property="og:image" content="https://haluu07.github.io/art/cover.jpg">
@@ -17,7 +17,8 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="flight.css">
 </head>
-<body>
+<body class="day">
+<script>try{if(localStorage.getItem('mode')==='night')document.body.classList.remove('day')}catch{}</script>
 <div id="flight" hidden>
  <canvas aria-hidden="true"></canvas>
  <div class="signature" aria-hidden="true">
@@ -37,12 +38,13 @@
    <a href="#skills" data-en="Skills">Kỹ năng</a>
    <a href="#awards" data-en="Awards">Thành tích</a>
    <a href="#city" data-en="GitHub City">GitHub City</a>
+   <a class="nav-contact" href="#contact" data-en="Contact">Liên hệ</a>
   </nav>
   <div class="tools">
-   <button id="theme"></button>
-   <button id="motion"></button>
    <button id="language">VI</button>
+   <button id="theme"></button>
    <a id="git" class="social" href="https://github.com/haluu07" target="_blank" rel="noopener" aria-label="GitHub"></a>
+   <a class="contact" href="#contact"><span data-en="Contact">Liên hệ</span><svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
    <button id="burger" aria-controls="menu" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20"/><path d="M2 16h20"/></svg></button>
   </div>
  </div>
@@ -50,37 +52,61 @@
 </header>
 <main>
  <section id="home">
-  <canvas id="stars" aria-hidden="true"></canvas>
   <div class="wrap hero">
    <div class="copy">
-    <div class="eyebrow"><span class="pulse"></span><span data-en="Thai Nguyen, Vietnam">Thái Nguyên, Việt Nam</span><time id="clock"></time></div>
-    <h1><span>Lưu</span> <span>Thế</span> <span>Hà</span></h1>
-    <p class="role">Software Developer <em>&amp;</em> AI Engineer</p>
-    <p class="intro" data-en="I build AI backends that spot disease on leaves and turn slides into narrated lessons.">Mình phát triển backend và ứng dụng AI, từ nhận diện bệnh trên lá đến lồng tiếng cho bài giảng.</p>
+    <div class="eyebrow">
+     <a class="portrait" href="https://github.com/haluu07" rel="noopener" target="_blank"><img src="media/ha.jpg" alt="@haluu07" width="54" height="54" fetchpriority="high"></a>
+     <span data-en="Hello, I’m">Xin chào, mình là</span>
+    </div>
+    <h1><span>Lưu</span> <span>Thế</span> <span>Hà</span><svg class="spark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 0v48M0 24h48M7 7l34 34M7 41 41 7"/></svg></h1>
+    <p class="role">Software Developer <em>&amp; AI Engineer</em></p>
+    <p class="intro" data-en="I build backends and AI tools to detect plant diseases and turn slides into narrated lessons.">Mình phát triển backend và ứng dụng AI để nhận diện bệnh cây và tạo video bài giảng từ slide.</p>
     <div class="actions">
-     <a class="button primary" href="#projects"><span data-en="Explore projects">Khám phá dự án</span><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19h14V5"/></svg></a>
+     <a class="button primary" href="#projects"><span data-en="Explore work">Xem dự án</span><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19h14V5"/></svg></a>
      <a class="reel-link" href="#reel"><i><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8z"/></svg></i><span data-en="Play showreel">Xem showreel</span></a>
     </div>
    </div>
    <div id="orbit">
-    <canvas id="far" aria-hidden="true"></canvas>
-    <div class="portrait"><img src="media/portrait.webp" alt="Lưu Thế Hà" width="1122" height="1402" fetchpriority="high"></div>
-    <canvas id="near" aria-hidden="true"></canvas>
-    <button id="ignite" aria-label="Tăng tốc quỹ đạo"></button>
+    <div class="artwork">
+     <svg class="diagram" viewBox="0 0 700 600" aria-hidden="true">
+      <path class="registration" d="M67 72h14m-7-7v14M619 72h14m-7-7v14M67 528h14m-7-7v14M619 528h14m-7-7v14"/>
+      <g transform="rotate(-26 350 300)">
+       <ellipse cx="350" cy="300" rx="355" ry="186"/>
+       <ellipse cx="350" cy="300" rx="371" ry="199" stroke-dasharray="1 7"/>
+       <circle cx="15.3" cy="362" r="4"/><circle cx="684.7" cy="238" r="4"/>
+      </g>
+     </svg>
+     <div class="poster" aria-hidden="true"></div>
+     <canvas aria-hidden="true"></canvas>
+     <button id="ignite"></button>
+    </div>
+    <div class="chooser">
+     <button class="prev"><svg viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button>
+     <span><output>01</output> / 03</span>
+     <button class="next"><svg viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
+     <span class="drag-hint"><svg viewBox="0 0 24 24"><path d="M2 12h20m-4-4 4 4-4 4M6 8l-4 4 4 4M12 2v20m-4-4 4 4 4-4M8 6l4-4 4 4"/></svg><span data-en="Drag to rotate">Kéo để xoay</span></span>
+    </div>
    </div>
    <div class="base">
-    <a href="#projects" class="scroll"><svg viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg><span data-en="Scroll to explore">Cuộn để khám phá</span></a>
+    <div class="location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg><span data-en="Thai Nguyen, VN">Thái Nguyên, VN</span><time id="clock"></time></div>
+    <a href="#projects" class="scroll"><span data-en="Scroll to explore">Cuộn khám phá</span><svg viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a>
     <div class="utility">
-    <button id="sound" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span data-en="Enable sound">Bật âm thanh</span></button>
-    <button id="replay"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/></svg><span data-en="Replay intro">Xem lại intro</span></button>
-    <a class="launch" href="#terminal"><svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8 0h7"/></svg> HALUU OS</a>
+     <button id="sound" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span data-en="Enable sound">Bật âm thanh</span></button>
+     <button id="motion"></button>
+     <button id="replay"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/></svg><span data-en="Replay intro">Xem lại intro</span></button>
+     <a class="launch" href="#terminal"><svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8 0h7"/></svg> HALUU OS</a>
     </div>
    </div>
   </div>
  </section>
  <section class="wrap block" id="projects">
-  <div class="over"><span>01</span> / <span>Portfolio</span></div>
-  <div class="section-title"><h2 data-en="Selected work">Dự án nổi bật</h2><span class="index-count">(04)</span></div>
+  <div class="over"><span>01</span> / <span data-en="Selected work">Sản phẩm chọn lọc</span></div>
+  <div class="section-title"><h2 data-en="Projects">Dự án nổi bật</h2><span class="index-count">(04)</span>
+   <div class="views">
+    <button id="tiles" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
+    <button id="rows" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+   </div>
+  </div>
   <div class="gallery"></div>
  </section>
  <section class="wrap block split" id="experience">
@@ -90,7 +116,7 @@
   </div>
   <div class="timeline">
    <article><small data-en="From Oct 2025">Từ tháng 10/2025</small><h3>EXP Company</h3><b data-en="AI Engineering Intern">Thực tập sinh kỹ sư AI</b>
-   <p data-en="Integrated AI and blockchain into commercial applications. Deployed models and optimized their integration into production systems.">Tích hợp AI và blockchain vào ứng dụng thương mại. Triển khai mô hình và tối ưu cách hệ thống vận hành các mô hình trong môi trường thực tế.</p></article>
+   <p data-en="Integrated AI and blockchain into commercial applications. Deployed models and optimized their integration into production systems.">Tích hợp AI và blockchain vào ứng dụng thương mại, triển khai mô hình và tối ưu hiệu năng khi vận hành.</p></article>
    <article><small>03/2025 — 05/2025</small><h3>HachiTech Solution</h3><b data-en="Software Development Intern">Thực tập sinh phát triển phần mềm</b>
    <p data-en="Worked with the backend team on API design, unit tests and application maintenance.">Cùng nhóm backend thiết kế API, viết kiểm thử đơn vị và tham gia bảo trì ứng dụng.</p></article>
    <article><small data-en="From 2023">Từ năm 2023</small><h3>ICTU</h3><b data-en="International Information Technology">Công nghệ thông tin quốc tế</b>
@@ -114,10 +140,13 @@
   <div id="data"></div>
  </section>
 </main>
-<footer class="wrap">
- <div class="end"><div><small data-en="THAI NGUYEN &nbsp; / &nbsp; VIETNAM">THÁI NGUYÊN &nbsp; / &nbsp; VIỆT NAM</small><h2 data-en="Let's connect">Kết nối với mình</h2></div>
+<footer id="contact">
+ <canvas id="silk" aria-hidden="true"></canvas>
+ <div class="wrap">
+ <div class="end"><div><small>HALUU07 &nbsp; / &nbsp; <span data-en="CONTACT">LIÊN HỆ</span></small><h2 data-en="Let's connect">Kết nối với mình</h2></div>
  <div class="actions"><a class="button primary" href="https://www.linkedin.com/in/l%C6%B0u-h%C3%A0-989946305/" rel="noopener" target="_blank">LinkedIn ↗</a><a class="button" href="https://github.com/haluu07" rel="noopener" target="_blank">GitHub ↗</a></div></div>
  <div class="base"><a href="#home">Lưu Thế Hà ↑</a><span class="rule"></span><!-- offline --><a href="#terminal">HALUU OS</a></div>
+ </div>
 </footer>
 <dialog aria-labelledby="title">
  <div class="bar"><b id="title"></b><div class="tools"><button id="expand"></button><button id="close"></button></div></div>

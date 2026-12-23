@@ -12,7 +12,7 @@ function mountCity(root,{days,total,active,best},t,isMoving){
  const peak=cells.reduce((a,b)=>a.n>b.n?a:b)
  let angle=-.62,elevation=.48,zoom=1,w,h,drag=null,chosen=peak,points=[],frame,progress=1
  const clamp=(v,min,max)=>Math.max(min,Math.min(v,max))
- const colors=[['#49372f','#35241e','#211915'],['#ea7949','#b6502d','#752c19'],['#ff9856','#ef602b','#ab3620'],['#ffd596','#e49944','#b15020'],['#fff5c0','#fdc273','#d88435']]
+ const colors=[['#26345b','#192747','#131e38'],['#708cfe','#485ce7','#353baf'],['#83bcff','#5384ff','#4751e2'],['#9de7ff','#56c2ff','#446dff'],['#e0ffff','#84eaff','#5b8eff']]
  function draw(){
   g.clearRect(0,0,w,h)
   const ca=Math.cos(angle),sa=Math.sin(angle),sz=zoom*Math.min(w/30,h/20),y0=h*.575
@@ -48,7 +48,7 @@ function mountCity(root,{days,total,active,best},t,isMoving){
     }
    }
    poly(top,chosen===cell?'#fff':color[0])
-   if(n>20){g.fillStyle='#ffd68e';g.fillRect(u-1,v-sz*.38,2,sz*.4);g.fillStyle='white';g.fillRect(u-1.5,v-sz*.4,3,3)}
+   if(n>20){g.fillStyle='#98edff';g.fillRect(u-1,v-sz*.38,2,sz*.4);g.fillStyle='white';g.fillRect(u-1.5,v-sz*.4,3,3)}
   }
   const {u,v}=points.find(p=>p.cell===chosen)
   g.fillStyle='#ffe58a'

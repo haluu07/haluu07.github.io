@@ -7,7 +7,7 @@ const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let motion=!reduced.matches && read('motion')!=='off'
 const vi=(new URLSearchParams(location.search).get('lang')||read('lang'))!=='en'
-let day=read('mode')==='day'
+let day=read('mode')!=='night'
 const t=(v,e)=>vi?v:e
 const icons={
  audio:'M11 4 5 9H2v6h3l6 5z M15 8q4 4 0 8 M18 5q7 7 0 14',
@@ -30,6 +30,7 @@ function tool(id,key,name){
 
 function controls(){
  document.body.classList.toggle('day',day)
+ $('meta[name="theme-color"]').content=day?'#f8faff':'#090e1e'
  document.body.classList.toggle('still',!motion)
  window.dispatchEvent(new Event('preferences'))
  tool('theme',day?'moon':'sun',day?t('Nền tối','Dark mode'):t('Nền sáng','Light mode'))
@@ -40,7 +41,8 @@ function controls(){
 }
 html.lang=vi?'vi':'en'
 if(!vi)document.querySelectorAll('[data-en]').forEach(n=>n.textContent=n.dataset.en)
-$('#language').textContent=vi?'VI':'EN'
+$('#language').innerHTML=vi?'<b>VI</b><span>/</span>EN':'VI<span>/</span><b>EN</b>'
+$('#language').ariaLabel=vi?'Switch to English':'Chuyển sang tiếng Việt'
 $('#language').title=vi?'English':'Tiếng Việt'
 $('#git').innerHTML=github
 $('#language').onclick=()=>{
@@ -71,7 +73,9 @@ controls()
 const scene=orbits(()=>motion&&!modal.open&&(!flight.active||document.body.classList.contains('arriving')))
 window.addEventListener('landed',scene.restart)
 $('#replay').onclick=()=>flight.play(true)
-$('#ignite').ariaLabel=$('#ignite').title=t('Tăng tốc quỹ đạo','Accelerate orbit')
+$('.prev').ariaLabel=t('Mô hình trước','Previous shape')
+$('.next').ariaLabel=t('Mô hình sau','Next shape')
+$('#replay').title=$('#replay span').textContent
 $('.scroll').ariaLabel=t('Cuộn để khám phá','Scroll to explore')
 $('#theme').onclick=()=>{day=!day;save('mode',day?'day':'night');controls();scene.restart()}
 $('#motion').onclick=()=>{motion=!motion;save('motion',motion?'on':'off');controls();scene.restart()}
@@ -115,6 +119,15 @@ const awards=[
  ['trophy','APISI International Innovation and Entrepreneurship Competition','VKU · Đà Nẵng',t('KHUYẾN KHÍCH','HONORABLE MENTION')],
  ['trophy','Global Healthcare Innovation Hackathon','Harvard Health Systems Innovation Lab &amp; Phenikaa University',t('CHỨNG NHẬN HOÀN THÀNH','CERTIFICATE OF ACCOMPLISHMENT')]
 ]
+function setLayout(rows){
+ $('.gallery').classList.toggle('rows',rows)
+ $('#tiles').setAttribute('aria-pressed',String(!rows))
+ $('#rows').setAttribute('aria-pressed',String(rows))
+}
+$('#tiles').title=$('#tiles').ariaLabel=t('Dạng lưới','Grid view')
+$('#rows').title=$('#rows').ariaLabel=t('Dạng danh sách','List view')
+$('#tiles').onclick=()=>setLayout(false)
+$('#rows').onclick=()=>setLayout(true)
 function stats(data){
  if(!data)return '<a class="back" href="https://github.com/haluu07">GitHub ↗</a>'
  const {total,active,best}=data
@@ -126,7 +139,15 @@ function terminal(){
  let cursor=0
  function print(s){const cell=document.createElement('div');cell.textContent=s;log.append(cell)}
  print('HALUU OS  /  '+t('Gõ help để xem lệnh.','Type help to list commands.'))
- print(menu)
+ const shortcuts=document.createElement('div')
+ shortcuts.className='shortcuts'
+ for(const command of ['whoami','projects','skills','awards','city','tea','dragon','clear','exit']){
+   const btn=document.createElement('button')
+   btn.type='button';btn.textContent=command
+   btn.onclick=()=>{input.value=command;$('form').requestSubmit()}
+   shortcuts.append(btn)
+ }
+ $('#console').prepend(shortcuts)
  input.focus()
  input.onkeydown=e=>{
   if(e.key==='ArrowUp'||e.key==='ArrowDown'){
@@ -218,11 +239,12 @@ $('.gallery').innerHTML=Object.keys(copy).map(key=>{
 $('.skill-list').innerHTML=tech.map(([name,...items])=>`<section><h3>${name}</h3><div class="tags">${items.map(n=>'<span>'+n+'</span>').join('')}</div></section>`).join('')
 $('.award-list').innerHTML=awards.map(([,title,where,medal],i)=>{
  const rank=i<4?[t('Giải Nhất','1st place'),t('Giải Nhì','2nd place'),t('Giải Ba','3rd place'),t('Giải Ba','3rd place')][i]:medal
- return `<article class="award"><b>${rank}</b><h3>${title}</h3><small>${where}</small></article>`
+ const badge=i<4?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11v5c0 4-2 7-5.5 7S6.5 12 6.5 8V3ZM6.5 5H2.8c0 4 1.5 6 4.4 6m10.3-6h3.7c0 4-1.5 6-4.4 6M12 15v5m-4 1h8"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8 14 6.5 21l5.5-2.5 5.5 2.5-1.5-7M10 9l1.4 1.4L14 7.6"/></svg>'
+ return `<article class="award"><b>${badge}${rank}</b><h3>${title}</h3><small>${where}</small></article>`
 }).join('')
 document.querySelectorAll('.screen').forEach(card=>{
  card.onpointermove=e=>{
-  if(!motion||e.pointerType==='touch')return
+  if(!motion||e.pointerType==='touch'||$('.gallery').classList.contains('rows'))return
   const box=card.getBoundingClientRect(),x=(e.clientX-box.left)/box.width,y=(e.clientY-box.top)/box.height
   card.style.setProperty('--u',x*100+'%');card.style.setProperty('--v',y*100+'%')
   card.style.transform='perspective(950px) rotateX('+((.5-y)*10)+'deg) rotateY('+((x-.5)*12)+'deg) translateZ(8px)'
@@ -272,15 +294,21 @@ function reel(){
  video.onended=()=>{if(current+1<keys.length && video.isConnected)select(current+1)}
  select(0)
 }
-function render(){
+function render(event){
  const key=location.hash.slice(1)
  clearTimeout(playbackTimer)
  content.querySelector('video')?.pause()
  if(!Object.hasOwn(projects,key)&&key!=='terminal'&&key!=='reel'){
-   if(modal.open)modal.close()
+   const fromDialog=modal.open
+   if(fromDialog)modal.close()
    modal.classList.remove('big');content.replaceChildren();scene.restart()
    window.dispatchEvent(new Event('preferences'))
-   if(key==='profile')$('#experience').scrollIntoView()
+   // A deep link, a terminal jump or a second jump during a smooth scroll
+   // should land on the requested section even if the dialog had locked scrolling.
+   const section=document.getElementById(key==='profile'?'experience':key)
+   if(section?.matches('main > section,footer') && (fromDialog||!event||key==='profile'||new URL(event.oldURL).hash)){
+    section.scrollIntoView({behavior:fromDialog||!event?'instant':'auto'})
+   }
    return
  }
  $('#title').textContent=key==='terminal'?'HALUU OS':key==='reel'?'HALUU07 / Showreel':projects[key][0]
@@ -296,7 +324,6 @@ function render(){
 function closeWindow(){
  const suffix=Object.hasOwn(projects,modal.dataset.app)?'#projects':''
  history.replaceState(null,'',location.pathname+location.search+suffix)
- if(suffix&&window.scrollY<15)$('#projects').scrollIntoView({behavior:'instant'})
  render()
 }
 $('#close').onclick=closeWindow

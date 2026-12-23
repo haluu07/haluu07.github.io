@@ -171,7 +171,7 @@ function skillModel(){
    point[2]=depth
   }
   g.globalAlpha=day?.24:.3
-  g.strokeStyle=day?'#a43a09':'#ff843d'
+  g.strokeStyle=day?'#203cec':'#67b5ff'
   g.lineWidth=.65
   g.beginPath()
   const stride=target===1?144:cols
@@ -190,7 +190,7 @@ function skillModel(){
   for(let i=0;i<count;i++){
    const [x,y,z]=projected[i], k=Math.max(0,Math.min(1,.52+.53*z))
    const size=(.35+k*1.12)*Math.min(1.12,unit/128)
-   g.fillStyle=day?(y>h/2?'#942200':'#be420a'):(y>h/2?'#ff6435':'#ffd693')
+   g.fillStyle=day?(y>h/2?'#3f23e0':'#1341eb'):(y>h/2?'#75a2ff':'#b0f5ff')
    g.globalAlpha=.18+.8*k
    g.beginPath();g.arc(x,y,size,0,tau);g.fill()
    if(k>.68 && i%8===0){
@@ -272,7 +272,9 @@ function soundtrack(){
  function label(){
   toggle.setAttribute('aria-pressed',String(enabled))
   toggle.querySelector('span').textContent=enabled?t('Tắt âm thanh','Mute sound'):t('Bật âm thanh','Enable sound')
+  toggle.title=toggle.querySelector('span').textContent
  }
+ label()
  async function update(){
   clearInterval(timer)
   if(!audio)return
@@ -291,7 +293,7 @@ function soundtrack(){
  }
  document.addEventListener('visibilitychange',update)
  window.addEventListener('pagehide',()=>{if(audio){enabled=false;label();update()}})
- for(const target of document.querySelectorAll('#ignite,#replay,.work,.reel-link,#sculpture')){
+ for(const target of document.querySelectorAll('#ignite,#replay,.chooser button,.work,.reel-link,#sculpture')){
   target.addEventListener('click',()=>{
    if(!enabled)return
    note(440,.056,.025,1.1)
@@ -300,3 +302,57 @@ function soundtrack(){
  }
 }
 soundtrack()
+
+// Fold a ruled surface into a flowing ribbon. Stop painting outside the viewport.
+function ribbon(){
+ const c=$('#silk'),g=c.getContext('2d')
+ let width,height,visible=false,frame=0,phase=0,last=0
+ function draw(){
+  const w=width,h=height
+  g.clearRect(0,0,w,h)
+  const paint=g.createLinearGradient(0,0,w,h*.2)
+  paint.addColorStop(0,'rgba(119,181,255,0)')
+  paint.addColorStop(.26,'#79a7ff')
+  paint.addColorStop(.66,'#f0faff')
+  paint.addColorStop(1,'#95a5ff')
+  g.strokeStyle=paint
+  for(let i=0;i<=84;i++){
+   const v=i/84-.5
+   g.beginPath()
+   for(let j=0;j<=160;j++){
+    const u=j/160,theta=phase+u*6.4+v*1.95
+    const x=u*w
+    const y=h*(.54+.27*Math.sin(theta)+v*.54*Math.cos(phase*.65+u*8)+.048*Math.cos(theta*2.5))
+    g.lineTo(x,y)
+   }
+   g.globalAlpha=.42+.19*Math.sin(v*9+phase)
+   g.lineWidth=i%14?.85:1.65;g.stroke()
+  }
+ }
+ function step(ms){
+  if(!visible||!motion||document.hidden||modal.open)return
+  if(ms-last>36){
+   phase+=Math.min(65,ms-last)*.00043
+   last=ms
+   draw()
+  }
+  frame=requestAnimationFrame(step)
+ }
+ function reset(){
+  cancelAnimationFrame(frame)
+  if(!visible)return
+  draw()
+  frame=requestAnimationFrame(step)
+ }
+ new ResizeObserver(()=>{
+  const k=Math.min(1.7,devicePixelRatio)
+  width=c.clientWidth;height=c.clientHeight
+  c.width=width*k;c.height=height*k
+  g.setTransform(k,0,0,k,0,0)
+  reset()
+ }).observe(c)
+ new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;reset()}).observe(c)
+ document.addEventListener('visibilitychange',reset)
+ window.addEventListener('preferences',reset)
+}
+ribbon()

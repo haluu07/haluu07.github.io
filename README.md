@@ -2,16 +2,16 @@
 
 [Portfolio](https://haluu07.github.io/) · [English](https://haluu07.github.io/?lang=en) · [GitHub profile](https://github.com/haluu07)
 
-Eclipse is my portfolio in Vietnamese and English. Explore my work through the [four-part showreel](https://haluu07.github.io/#reel), [experience and education](https://haluu07.github.io/#experience), [skills](https://haluu07.github.io/#skills), [awards](https://haluu07.github.io/#awards) and an interactive [GitHub City](https://haluu07.github.io/#city).
+My portfolio is available in Vietnamese and English. Explore my work through the [four-part showreel](https://haluu07.github.io/#reel), [experience and education](https://haluu07.github.io/#experience), [skills](https://haluu07.github.io/#skills), [awards](https://haluu07.github.io/#awards) and an interactive [GitHub City](https://haluu07.github.io/#city).
 
 ## Explore
 
-- Tap the portrait to speed up the orbit. Move the pointer to tilt the rings or scroll to change the viewing angle.
-- Hover over a project for a silent preview. In the showreel, select a chapter or let the videos play in order. Open a project for my contribution and the repository links.
+- Drag the blue sculpture to rotate it or tap it to spin. Try the other two forms with the arrows or focus the model and press ← or →. On a phone, drag horizontally to rotate and swipe vertically to scroll.
+- Switch between the project grid and list. Hover over a project for a silent preview. In the showreel, select a chapter or let the videos play in order. Open a project for my contribution and the repository links.
 - Select a skill group or tap the model to change its shape. Drag the city to rotate it and select a building to inspect a date.
-- Press `/` for HALUU OS and `Escape` to close a dialog. The terminal commands only control this page. Try `help`, `tea` or `dragon`.
+- Press `/` for HALUU OS and `Escape` to close a dialog. Type commands or tap the shortcuts. Commands only control this page. Try `help`, `tea` or `dragon`.
 
-Audio is opt-in and synthesized in the browser. The header provides theme, motion and language controls. The site respects reduced motion. Click, scroll or press a key to skip the intro and use **Replay intro** to see it again. Direct section links skip the animation. The dial follows the intro timeline while the portrait and fonts load.
+Audio is opt-in and synthesized in the browser. Change theme and language in the header. Sound, motion and intro replay controls are at the bottom of the opening section. The site respects reduced motion. Click, scroll or press a key to skip the intro and use **Replay intro** to see it again. Direct section links skip the animation. The dial follows the intro timeline while the portrait and fonts load.
 
 ## Build
 
@@ -35,11 +35,11 @@ Each day is a building. Height scales with the square root of that day's count. 
 
 ## Credits
 
-The portrait in Experience is my original GitHub photo (`media/ha.jpg`). The hero portrait (`media/portrait.webp`) is a stylized reinterpretation made with OpenAI ImageGen. The four project illustrations in `media/covers.webp` were also generated with ImageGen. The intro, eclipse, 3D skill models and city use the Canvas API.
+Both portraits use my original GitHub photo (`media/ha.jpg`). The project covers in `media/covers.webp` are illustrations generated with OpenAI ImageGen. The intro, skill models, city and closing ribbon use the Canvas API. The interactive sculpture uses native WebGL 2. If the browser cannot create a context or loses it, the arrows cycle through three stills rendered from the same geometry (`media/forms.webp`).
 
 - [AI Office 3D](https://github.com/haluu07/Van_Phong_AI/tree/8c6dddd220f85d473f48f01c3784b9de959aa383) shows the local office tour and room controls with the agent server offline.
 - [Proteus OS](https://github.com/CuongKenn/ICTU-Proteus-OS/tree/6afbbaddec44aba36e8d78efb77dc78fd40942c8/landing-page) shows the project team’s landing page.
 - [OpenAgri](https://github.com/CuongKenn/ICTU-OpenAgri) is represented by an original chart animation based on the project's sample soil dataset in `backend/data/vietnam_32_provinces_soil_ngsi_ld.json`. The Android app is available from the team’s releases.
 - [VideoTeaching](https://github.com/Cong-ty-TNNH-Q-Tech/CreateVideo-Website/blob/65adba224f5716190bc0cde2560538eb2964505b/templates/presentation.html) shows the local editor with three sample slides. No audio synthesis was run.
 
-Font licenses for Be Vietnam Pro, Manrope and Space Mono are in `fonts/`.
+Font licenses for Be Vietnam Pro, DM Sans, Instrument Serif, Manrope and Space Mono are in `fonts/`.

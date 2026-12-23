@@ -23,27 +23,25 @@ const flight = (() => {
   const {PI, cos, sin, pow, min, max} = Math
   const tau = 2 * PI
   const clamp = n => min(1, max(0, n))
-  const stars = Array.from({length: 660}, () =>
-    [Math.random() * tau, Math.random(), Math.random()])
+  let pale
   let w, h, r, frame, timeout, cleanup, start, end, replay, ready = false
   let previous = -1
   function resize() {
     w = layer.clientWidth
     h = layer.clientHeight
-    r = min(w * .258, h * .18, 172)
+    r = min(w * .232, h * .168, 155)
     layer.style.setProperty('--radius', r + 'px')
     const ratio = min(devicePixelRatio, 1.6)
     canvas.width = Math.round(w * ratio)
     canvas.height = Math.round(h * ratio)
   }
 
-  function glow(x, y, radius, color, stretch = 1) {
+  function glow(x, y, radius, color) {
     ctx.save()
     ctx.translate(x, y)
-    ctx.scale(1, stretch)
     const paint = ctx.createRadialGradient(0, 0, 0, 0, 0, radius)
     paint.addColorStop(0, color)
-    paint.addColorStop(1, 'transparent')
+    paint.addColorStop(1, color.slice(0,7)+'00')
     ctx.fillStyle = paint
     ctx.fillRect(-radius, -radius, radius * 2, radius * 2)
     ctx.restore()
@@ -72,28 +70,28 @@ const flight = (() => {
     const top = face(3), bottom = face(-3)
     ctx.lineJoin = 'round'
     ctx.lineWidth = .85
-    fill(bottom, '#6b2913', '#ff8b54')
+    fill(bottom, '#041175', '#6a92ff')
     bottom.forEach((point, i) => {
       const j = (i + 1) % top.length
       const edge = ctx.createLinearGradient(...point, ...top[j])
-      edge.addColorStop(0, '#420f06')
-      edge.addColorStop(.3, i%2 ? '#ff8e63' : '#9d2915')
-      edge.addColorStop(.68, '#a33221')
-      edge.addColorStop(1, '#ffc7af')
-      fill([point, bottom[j], top[j], top[i]], edge, '#ff8f73b0')
+      edge.addColorStop(0, '#001177')
+      edge.addColorStop(.36, i%2 ? '#6ebdff' : '#2327ab')
+      edge.addColorStop(.68, '#350fba')
+      edge.addColorStop(1, '#7ce0ff')
+      fill([point, bottom[j], top[j], top[i]], edge, '#494ae5a0')
     })
     const chrome = ctx.createLinearGradient(-r*.38, -r*.6, r*.35, r*.65)
-    const shades = ['#ffdf79','#fffff3','#ffc276','#ffeac5','#ff8a55','#ff8ba9','#fffbee']
+    const shades = ['#a1e6ff','#4f96ff','#2848fd','#131ebe','#6d68fc','#293fee','#4aa2ff']
     shades.forEach((color, i) => chrome.addColorStop(i / 6, color))
-    ctx.lineWidth = 1.55
-    fill(top, chrome, '#ffedda')
+    ctx.lineWidth = 1.35
+    fill(top, chrome, '#a3c6ff')
     ctx.save()
     ctx.clip()
     const x = r * (sweep * 3 - 1.5)
     const sheen = ctx.createLinearGradient(x-r*.33, 0, x+r*.33, r*.22)
-    sheen.addColorStop(0, 'transparent')
+    sheen.addColorStop(0, '#ffffff00')
     sheen.addColorStop(.5, '#ffffffef')
-    sheen.addColorStop(1, 'transparent')
+    sheen.addColorStop(1, '#ffffff00')
     ctx.fillStyle = sheen
     ctx.fillRect(-r, -r, r*2, r*2)
     ctx.restore()
@@ -106,101 +104,71 @@ const flight = (() => {
     ctx.save()
     ctx.scale(canvas.width / w, canvas.height / h)
     ctx.translate(w / 2, h * .412)
-    ctx.globalCompositeOperation = 'lighter'
-    const speed = time * .00016 + jump * .86
-    for (const [a,b,f] of stars) {
-      const z = (b + speed * (.5+f)) % 1
-      const radius = r * .56 + z*z * max(w,h) * .79
-      const length = 1.2 + (1 + 158*jump) * z * z * (f+.2)
-      ctx.strokeStyle = f<.24 ? '#ff713c' : '#ffd3b1'
-      ctx.globalAlpha = min(1, z * (.45+f) * (1+2*jump))
-      ctx.lineWidth = .45 + f
-      ctx.beginPath()
-      ctx.moveTo(radius*cos(a), radius*sin(a))
-      ctx.lineTo((radius+length)*cos(a), (radius+length)*sin(a))
-      ctx.stroke()
-    }
-    ctx.globalAlpha = 1
-    ctx.scale(1+jump*jump*4, 1+jump*jump*4)
-    glow(0,0,r*2.4,'#e1410e70')
-    glow(0,0,r*4,'#ff461950',.058)
-    glow(0,0,r*1.32,'#ef47139c')
-    // Twisting luminous streamlines surround the dial.
+    const swell = 1 + jump ** 3 * 8
+    ctx.scale(swell, swell)
+    glow(0,0,r*2.15,pale?'#adbfff99':'#203ef064')
+    // Thin sections of a twisting ring unfold from the centre.
     ctx.save()
-    ctx.rotate(-.24 + .046*sin(time*.0017))
-    for (let i=0; i<38; i++) {
-      const f = i/37, k = f - .5
+    ctx.rotate(-.66 + time*.00048)
+    const breadth = .2 + .8*(1-pow(1-p,3))
+    for(let i=0;i<60;i++){
+      const f=i/60,twist=f*tau+time*.0013
       ctx.beginPath()
-      for (let j=0; j<=135; j++) {
-        const a = j*tau/135, wave = sin(a*3 + time*.0025 + f*2)
-        const x = cos(a) * (1.86 + k*.68 + .12*wave)
-        const y = sin(a) * (.58 + k*.31) + wave*k*.17
-        ctx.lineTo(x*r, y*r)
+      for(let j=0;j<=144;j++){
+        const a=j*tau/144, strand=3*a+twist
+        const distance=1.46+(.28*sin(strand)+.21*cos(a*2-time*.0017))*breadth
+        const x=cos(a)*r*distance
+        const y=sin(a)*r*distance*(.84+.11*cos(twist))
+        ctx.lineTo(x,y)
       }
-      ctx.strokeStyle = i%3 ? '#ff8544' : '#ff4600'
-      ctx.globalAlpha = i%12 ? .06 : .33
+      ctx.lineWidth=(i%10===0?1.55:.8)
+      ctx.strokeStyle=pale?(i<30?'#1c53ed':'#7231f3'):(i<30?'#8feaff':'#7778ff')
+      ctx.globalAlpha=(i%10===0?.48:.15)*breadth
       ctx.stroke()
-    }
-    ctx.globalAlpha = 1
-    for (let i=0; i<3; i++) {
-      const a = i*tau/3 + time*.0035
-      const x = cos(a)*r*1.87, y = sin(a)*r*.58
-      glow(x,y,r*.27,'#ff6b1a')
-      glow(x,y,r*.073,'#fffff6')
     }
     ctx.restore()
-    ctx.globalCompositeOperation = 'source-over'
-    const dark = ctx.createRadialGradient(0,0,r*.18,0,0,r*.94)
-    dark.addColorStop(0,'#472214')
-    dark.addColorStop(.76,'#130905')
-    dark.addColorStop(1,'#892d0c')
     ctx.beginPath()
-    ctx.arc(0,0,r*.94,0,tau)
-    ctx.fillStyle = dark
+    ctx.arc(0,0,r*.96,0,tau)
+    const disk = ctx.createLinearGradient(-r,-r,r,r)
+    disk.addColorStop(0,pale?'#fff':'#415590')
+    disk.addColorStop(.7,pale?'#e5edff':'#0a1024')
+    disk.addColorStop(1,pale?'#91baff':'#1a2e84')
+    ctx.fillStyle=disk
     ctx.fill()
-    for (let i=0;i<120;i++) {
-      const a=i*tau/120-PI/2
-      const len=(i%10 ? 1.09 : 1.14)*r
-      ctx.strokeStyle = i<120*p ? '#ffbb86' : '#ffd9b94f'
-      ctx.lineWidth = i%10 ? .92 : 1.8
-      ctx.beginPath()
-      ctx.moveTo(1.048*r*cos(a), 1.048*r*sin(a))
-      ctx.lineTo(len*cos(a), len*sin(a))
-      ctx.stroke()
-    }
-    const arc = p*tau-PI/2
-    ctx.lineWidth = 2.2
-    ctx.strokeStyle = '#ffe4b1'
-    ctx.beginPath()
-    ctx.arc(0,0,r*.976,-PI/2,arc)
+    ctx.lineWidth=1.5
+    ctx.strokeStyle=pale?'#fff':'#5165aa'
     ctx.stroke()
-    const x = r*.976*cos(arc), y = r*.976*sin(arc)
-    ctx.globalCompositeOperation = 'lighter'
-    glow(x,y,r*.36,'#ff5612')
-    glow(x,y,r*.09,'#ffffed')
-    glow(x,y,r*.62,'#ffbe72',.026)
-    ctx.globalCompositeOperation = 'source-over'
-    emblem(-1.4*pow(1-p,3)+.24*sin(p*PI*1.5), .19*cos(p*tau), clamp(p*1.65-.4))
+    ctx.lineWidth = 3
+    ctx.strokeStyle = pale?'#244bff':'#a6dcff'
+    const arc=p*tau-PI/2
+    ctx.beginPath()
+    ctx.arc(0,0,r*.96,-PI/2,arc)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(r*.96*cos(arc),r*.96*sin(arc),4,0,tau)
+    ctx.fillStyle=ctx.strokeStyle
+    ctx.fill()
+    emblem(-1.36*pow(1-p,3)+.21*sin(p*tau), .17*cos(p*tau), clamp(p*1.56-.33))
     ctx.restore()
   }
 
   function tick(now) {
     if (!start) start = now
     const elapsed = now - start
-    const p = min(ready ? 1 : .94, 1-pow(1-clamp(elapsed/1850),1.32))
+    const p = min(ready ? 1 : .94, 1-pow(1-clamp(elapsed/1390),1.32))
     if (p===1 && !end) {
       end = now
       layer.classList.add('leaving')
       document.body.classList.add('arriving')
     }
-    const jump = end ? clamp((now-end)/540) : 0
+    const jump = end ? clamp((now-end)/510) : 0
     if (jump===1) return stop()
     const count = Math.floor(p*100)
     if (count !== previous) {
       const label = p<.37 ? 0 : p<.79 ? 1 : 2
       phase.textContent = (english
-        ? ['Calibrating','Entering orbit','Lưu Thế Hà']
-        : ['Khởi động','Vào quỹ đạo','Lưu Thế Hà'])[label]
+        ? ['Welcome','Shaping light','Lưu Thế Hà']
+        : ['Xin chào','Tạo hình 3D','Lưu Thế Hà'])[label]
       percent.textContent = String(count).padStart(3,'0') + '%'
       meter.style.transform = 'scaleX(' + p + ')'
       previous = count
@@ -229,6 +197,7 @@ const flight = (() => {
     clearTimeout(cleanup)
     start = end = 0
     previous = -1
+    pale = document.body.classList.contains('day')
     replay = again
     layer.hidden = false
     layer.classList.remove('leaving')

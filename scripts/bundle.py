@@ -17,10 +17,10 @@ def read(file):
 
 page=read('index.html')
 css=re.sub(r'url\((fonts/[^)]+)\)',lambda m:'url('+encode(m[1])+')',read('style.css'))
-css=css.replace('url(media/covers.webp)','url('+encode('media/covers.webp')+')')
+css=re.sub(r'url\((media/[^)]+)\)',lambda m:'url('+encode(m[1])+')',css)
 page=page.replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>')
 page=page.replace('<link rel="stylesheet" href="flight.css">','<style>'+read('flight.css')+'</style>')
-for path in ['art/logo.svg','media/ha.jpg','media/portrait.webp']:
+for path in ['art/logo.svg','media/ha.jpg']:
     page=page.replace('"'+path+'"','"'+encode(path)+'"')
 names=['proteus','agri','office','video']
 films={f'{name}.jpg':encode(f'media/{name}.jpg') for name in names}
@@ -39,7 +39,7 @@ clips='' if args.pages else '\n'.join(
     for name in names
 )
 page=page.replace('</body>',clips+'\n<script type="text/plain" id="font-licenses">'+credits+'</script></body>')
-assert '<script src=' not in page and 'url(fonts/' not in page
+assert '<script src=' not in page and 'url(fonts/' not in page and 'url(media/' not in page
 out=args.out
 out.parent.mkdir(parents=True,exist_ok=True)
 if args.pages:

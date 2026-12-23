@@ -1,93 +1,36 @@
-/* Launch sequence */
-#flight {
-  position:fixed;
-  inset:0;
-  z-index:20;
-  color:#edf6ff;
-  background:radial-gradient(ellipse at 50% 41%,#401506, #160d09 47%, #090909 86%);
-  cursor:pointer;
-}
+#flight{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 41%,var(--bloom),transparent 68%),var(--bg);cursor:pointer}
 #flight canvas{position:absolute;inset:0;width:100%;height:100%}
-.signature {
-  position:absolute;
-  top:calc(41.2% + var(--radius) * 1.48);
-  left:50%;
-  translate:-50% 0;
-  width:min(64vw,280px);
-  text-align:center;
-  animation:appear .48s both;
-}
-.signature b {
-  font:800 clamp(18px,3.4vmin,34px)/1 Manrope,Arial,sans-serif;
-  letter-spacing:.23em;
-  padding-left:.23em;
-  text-shadow:0 0 26px #ff693b99;
-}
-.signature b span{color:#ff743c}
-.meter{height:2px;background:#8299ce38;margin:clamp(10px,2.6vh,26px) 0 11px}
-.meter i {
-  display:block;
-  width:100%;
-  height:100%;
-  transform:scaleX(0);
-  transform-origin:left;
-  background:linear-gradient(90deg,#ff5218,#ffa24e,#fff4da);
-  box-shadow:0 0 12px #ff6222;
-}
-.readout,#skip {
-  display:flex;
-  align-items:center;
-  font:11px/1.5 var(--mono);
-  text-transform:uppercase;
-  letter-spacing:.14em;
-  justify-content:space-between;
-  color:#ffddca;
-}
-#percent{color:white;font-weight:bold}
-#skip {
-  position:absolute;
-  bottom:max(env(safe-area-inset-bottom),4.5%);
-  right:5%;
-  border:1px solid #fad6c84a;
-  padding:11px 16px 11px 18px;
-  gap:10px;
-  border-radius:32px;
-}
+.signature{position:absolute;top:calc(41.2% + var(--radius) * 2.04);left:50%;translate:-50% 0;width:min(64vw,244px);text-align:center;animation:appear .42s both}
+.signature b{font:850 clamp(19px,3.5vmin,32px)/1 DM,Arial,sans-serif;letter-spacing:-.055em}
+.signature b span,#percent{color:var(--accent)}
+.meter{height:3px;border-radius:3px;overflow:hidden;background:var(--edge);margin:clamp(8px,2vh,17px) 0 8px}
+.meter i{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#7f43ff,var(--fire),#549bff)}
+.readout,#skip{display:flex;align-items:center;font:11px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.1em;justify-content:space-between;color:var(--sub)}
+#percent{font-weight:bold}
+#skip{position:absolute;bottom:max(env(safe-area-inset-bottom),4%);right:5%;border:1px solid var(--edge);padding:11px 16px 11px 18px;gap:10px;border-radius:32px}
 #skip svg{width:16px;height:16px}
-#skip:hover{background:#ff612230}
-@media(max-height:490px){
-  #skip{top:6%;bottom:auto}
-  .signature{width:185px}
-  .readout,#skip{font-size:9px}
+#skip:hover{background:var(--soft)}
+@media(max-height:550px){
+ #skip{top:5%;bottom:auto}
+ .signature{width:170px;top:calc(41.2% + var(--radius) * 1.95)}
+ .readout,#skip{font-size:9px}
 }
-@keyframes pulse{0%{opacity:.9}85%,100%{opacity:0;transform:scale(1.75)}}
-@keyframes warp{0%{opacity:1}35%{opacity:.98}100%{opacity:0}}
+@keyframes warp{0%{opacity:1}30%{opacity:.98}100%{opacity:0}}
 @keyframes lift{to{opacity:0;transform:translateY(20px)}}
-@keyframes focus-in{from{opacity:0;transform:translateY(40px) rotateX(-46deg);filter:blur(11px)}}
-@keyframes takeoff{from{opacity:.1;transform:scale(.55) rotate(-19deg)}}
-@keyframes lens{from{opacity:.05;scale:.9;filter:blur(14px)}}
-@keyframes settle{from{scale:1.22;opacity:.14}}
-@keyframes slide-in{from{opacity:0;transform:translateY(-24px)}}
-#flight.leaving{animation:warp .54s forwards;pointer-events:none}
-.leaving .signature,.leaving #skip{animation:lift .25s both}
-.arriving{--ease:cubic-bezier(.16,1,.3,1)}
-.arriving #stars{animation:settle 1.9s var(--ease) both}
-.arriving .portrait{animation:lens 1.15s .09s var(--ease) both}
-.arriving #orbit canvas{animation:takeoff 1.5s var(--ease) both}
-.arriving header{animation:slide-in .8s .36s var(--ease) both}
+@keyframes focus-in{from{opacity:0;transform:translateY(26px) rotateX(-40deg);filter:blur(8px)}}
+@keyframes takeoff{from{opacity:.1;transform:scale(.51) rotate(-23deg)}}
+@keyframes slide-in{from{opacity:0;transform:translateY(-20px)}}
+#flight.leaving{animation:warp .51s forwards;pointer-events:none}
+.leaving .signature,.leaving #skip{animation:lift .23s both}
+.arriving .artwork{animation:takeoff 1.25s var(--ease) both}
+.arriving header{animation:slide-in .68s .28s var(--ease) both}
 .arriving h1{perspective:700px}
-.arriving h1 span,.arriving .copy>:not(h1),.arriving .hero .base {
-  animation:focus-in .9s var(--ease) both;
-  animation-delay:var(--cue,.29s);
-  transform-origin:50% 100%;
-}
-.eyebrow{--cue:.19s}
-h1 span:nth-child(2){--cue:.38s}
-h1 span:nth-child(3){--cue:.47s}
-.role{--cue:.54s}
-.intro{--cue:.62s}
-.hero .actions{--cue:.7s}
-.hero .base{--cue:.79s}
-@media(prefers-reduced-motion:reduce){
-  :root{scroll-behavior:auto}
-}
+.arriving h1 span,.arriving .copy>:not(h1),.arriving .hero .base,.arriving .chooser{animation:focus-in .82s var(--ease) both;animation-delay:var(--cue,.21s);transform-origin:50% 100%}
+.eyebrow{--cue:.14s}
+h1 span:nth-child(2){--cue:.29s}
+h1 span:nth-child(3){--cue:.37s}
+.role{--cue:.41s}
+.intro,.chooser{--cue:.46s}
+.hero .actions{--cue:.51s}
+.hero .base{--cue:.55s}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}}
