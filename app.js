@@ -255,9 +255,9 @@ async function city(){
  let data=window.calendar
  if(!data)try{data=await (await fetch('live/activity.json')).json()}catch{}
  $('#data').innerHTML=stats(data)
- if(data)mountCity($('#data'),data,t,()=>motion)
+ if(data)return mountCity($('#data'),data,t)
 }
-city()
+const cityReady=city()
 function reel(){
  const keys=Object.keys(copy)
  content.innerHTML=`<section class="reel">

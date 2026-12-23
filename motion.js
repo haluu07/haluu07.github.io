@@ -8,48 +8,139 @@ updateClock()
 setInterval(updateClock,1000)
 const navLinks = [...document.querySelectorAll('nav a')]
 const timeline = $('.timeline')
-let pending = false
+// Scroll is the playhead. Measure normal-flow positions separately from painting
+// so that the transforms never feed back into the next frame's progress.
+const scrollScenes=[]
+const clamp01=value=>Math.min(1,Math.max(0,value))
+const easeOut=p=>1-(1-p)**2
+const all=selector=>[...document.querySelectorAll(selector)]
+const home=$('#home'),gallery=$('.gallery')
+function sceneFor(el,span,paint,lag=0){
+ scrollScenes.push({el,span,paint,lag,top:0,last:-1,owner:el.closest('a,button')||el})
+}
+function lift(el,p,amount=32){
+ const f=1-easeOut(p)
+ el.style.opacity=p===1?'':String(1-f)
+ el.style.translate=p===1?'':'0 '+(amount*f).toFixed(2)+'px'
+}
+for(const el of all('.over,.index-count,.views,.identity,.end small,.end .actions')){
+ sceneFor(el,.18,p=>lift(el,p,22))
+}
+for(const heading of all('h2')){
+ // Keep the original word boundaries for both languages and screen readers.
+ const words=[]
+ const parts=heading.textContent.split(/(\s+)/).map(token=>{
+  if(!token.trim())return token
+  const mask=document.createElement('span'),word=document.createElement('span')
+  mask.className='word-mask'
+  word.textContent=token
+  mask.append(word)
+  words.push(word)
+  return mask
+ })
+ heading.replaceChildren(...parts)
+ sceneFor(heading,.29,p=>{
+  words.forEach((word,i)=>{
+   const q=clamp01(p*1.48-.48*i/Math.max(1,words.length-1))
+   const f=(1-q)**2
+   word.style.transform=q===1?'':'perspective(600px) translateY('+(111*f)+'%) rotateX('+(-50*f)+'deg)'
+   word.style.opacity=q===1?'':String(q)
+  })
+ })
+}
+for(const [i,link] of all('.work').entries()){
+ const screen=link.querySelector('.screen'),preview=link.querySelector('.preview')
+ sceneFor(screen,.40,p=>{
+  const f=(1-p)**2
+  // The frame opens while the cover settles from a closer crop.
+  const side=(i%2?1:-1)
+  screen.style.clipPath=p===1?'':'inset(0 '+(f*13)+'% '+(f*90)+'% round '+(13+f*27)+'px)'
+  screen.style.opacity=p===1?'':String(Math.min(1,p*3))
+  preview.style.transform=p===1?'':'scale('+(1+.22*f)+') translate('+(side*f*4)+'%, '+(-f*5)+'%)'
+ },i%2 ? .052 : 0)
+}
+for(const el of all('.work h3,.work p,.timeline article,.skill-list h3,.award')){
+ sceneFor(el,.2,p=>lift(el,p,el.matches('.timeline article,.award')?42:26))
+}
+for(const group of all('.tags')){
+ const chips=[...group.children]
+ sceneFor(group,.22,p=>{
+  chips.forEach((chip,i)=>lift(chip,clamp01(1.55*p-.55*i/Math.max(1,chips.length-1)),18))
+ })
+}
+function revealModel(el,view){
+ sceneFor(el,view ? .58 : .36,p=>{
+  const f=(1-p)**2
+  el.style.opacity=p===1?'':String(1-f)
+  el.style.scale=p===1?'':String(1-.16*f)
+  view?.setProgress(p)
+ })
+}
+revealModel($('#sculpture'))
+// The unbundled page fetches its calendar after the other sections mount.
+cityReady.then(view=>{
+ if(!view)return
+ for(const el of all('#data>small,.controls,.stats>div'))sceneFor(el,.2,p=>lift(el,p,24))
+ revealModel($('#town'),view)
+ layoutChanged()
+})
+let pending=false,dirty=true,homeHeight=0,limit=0,isGrid=false
+function measureScenes(){
+ dirty=false
+ limit=html.scrollHeight-innerHeight
+ homeHeight=home.offsetHeight
+ isGrid=!gallery.classList.contains('rows')&&innerWidth>760
+ for(const item of scrollScenes){
+  let node=item.el,y=0
+  while(node){
+   y+=node.offsetTop
+   node=node.offsetParent
+  }
+  item.top=y
+  item.last=-1
+ }
+}
+function scheduleScroll(){
+ if(!pending)requestAnimationFrame(trackPage)
+ pending=true
+}
+function layoutChanged(){dirty=true;scheduleScroll()}
 function trackPage(){
  pending=false
- const y=window.scrollY
- const section=navLinks.filter(a=>$(a.hash).getBoundingClientRect().top<=innerHeight*.42).at(-1)
+ if(dirty)measureScenes()
+ const y=Math.max(0,window.scrollY),h=innerHeight
+ const section=navLinks.filter(a=>$(a.hash).getBoundingClientRect().top<=h*.42).at(-1)
  const box=timeline.getBoundingClientRect()
- const depth=motion ? Math.min(1,Math.max(0,(innerHeight*.72-box.top)/box.height)) : 1
+ const depth=motion?clamp01((h*.72-box.top)/box.height):1
+ const focused=document.activeElement?.matches(':focus-visible')?document.activeElement:null
+ const atEnd=limit-y
+ const heroShift=motion?clamp01(y/Math.max(homeHeight,1)):0
+ if(y<=homeHeight+200)home.style.setProperty('--scroll',heroShift.toFixed(4))
  timeline.style.setProperty('--depth',depth)
  for(const link of navLinks)link.classList.toggle('active',link===section)
  $('header').classList.toggle('scrolled',y>16)
- $('#progress').style.transform='scaleX('+Math.min(1,y / (html.scrollHeight-innerHeight))+')'
-}
-window.addEventListener('scroll',()=>{
- if(!pending)requestAnimationFrame(trackPage)
- pending=true
-},{passive:true})
-window.addEventListener('resize',trackPage)
-window.addEventListener('preferences',()=>{trackPage();updateClock()})
-trackPage()
-
-// Keep content visible if animation is paused or a reader jumps to an anchor.
-const entrances = new Set()
-const reveal = new IntersectionObserver(entries=>{
- let delay=0
- for(const {target,isIntersecting} of entries){
-  if(!isIntersecting)continue
-  reveal.unobserve(target)
-  if(!motion)continue
-  const project=target.matches('.work')
-  const heading=target.matches('h2')
-  const from=project ? {opacity:0,transform:'perspective(1100px) translateY(60px) rotateX(11deg) scale(.93)'}
-    : heading ? {opacity:.2,transform:'translateY(22px)',clipPath:'inset(0 0 100% 0)'}
-    : {opacity:0,transform:'translateY(26px)'}
-  const anim=target.animate([from,{opacity:1,transform:'none',clipPath:'inset(0)'}],{
-    duration:project?930:720,delay:Math.min(200,delay),fill:'backwards',easing:'cubic-bezier(.16,.85,.25,1)'
-  })
-  delay+=65
-  entrances.add(anim)
-  anim.onfinish=()=>entrances.delete(anim)
+ $('#progress').style.transform='scaleX('+clamp01(y/Math.max(1,limit))+')'
+ for(const item of scrollScenes){
+  const span=Math.min(item.el.id==='town'?550:415,h*item.span)
+  const lead=h*.995-(isGrid?item.lag*h:0)
+  const travel=y+lead-item.top
+  const focusedHere=focused&&(item.owner===focused||item.el.contains(focused))
+  const p=!motion||focusedHere?1:clamp01(Math.max(travel/span,1-atEnd/span))
+  if(p===item.last)continue
+  item.last=p
+  item.paint(p)
  }
-},{threshold:.055})
-document.querySelectorAll('h2,.work,.timeline article,.award,.skill-list section,.end .actions').forEach(el=>reveal.observe(el))
+}
+window.addEventListener('scroll',scheduleScroll,{passive:true})
+window.addEventListener('resize',layoutChanged)
+window.addEventListener('pageshow',layoutChanged)
+window.addEventListener('preferences',()=>{layoutChanged();updateClock()})
+document.addEventListener('focusin',scheduleScroll)
+document.addEventListener('focusout',scheduleScroll)
+const geometry=new ResizeObserver(layoutChanged)
+for(const el of all('body,.block,.gallery,.work,.hero,footer'))geometry.observe(el)
+document.fonts.ready.then(layoutChanged)
+trackPage()
 for(const award of document.querySelectorAll('.award')){
  award.onpointermove=e=>{
   if(!motion||e.pointerType==='touch')return
@@ -111,8 +202,6 @@ window.addEventListener('preferences',()=>{
  }
  if(!motion){
   document.body.classList.remove('arriving')
-  for(const anim of entrances)anim.cancel()
-  entrances.clear()
   document.querySelectorAll('.screen').forEach(card=>card.style.transform='')
  }
 })

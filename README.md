@@ -11,7 +11,7 @@ My portfolio is available in Vietnamese and English. Explore my work through the
 - Select a skill group or tap the model to change its shape. Drag the city to rotate it and select a building to inspect a date.
 - Press `/` for HALUU OS and `Escape` to close a dialog. Type commands or tap the shortcuts. Commands only control this page. Try `help`, `tea` or `dragon`.
 
-Audio is opt-in and synthesized in the browser. Change theme and language in the header. Sound, motion and intro replay controls are at the bottom of the opening section. The site respects reduced motion. Click, scroll or press a key to skip the intro and use **Replay intro** to see it again. Direct section links skip the animation. The dial follows the intro timeline while the portrait and fonts load.
+Audio is opt-in and synthesized in the browser. Change theme and language in the header. Sound, motion and intro replay controls are at the bottom of the opening section. As you scroll, headings rise word by word, project covers open and the city builds up. Scroll back to reverse the reveals. The site respects reduced motion. Click, scroll or press a key to skip the intro and use **Replay intro** to see it again. Direct section links skip the animation. The dial follows the intro timeline while the portrait and fonts load.
 
 ## Build
 

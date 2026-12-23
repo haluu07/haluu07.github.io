@@ -21,14 +21,14 @@
 :root{scroll-behavior:smooth;scroll-padding-top:76px;--ease:cubic-bezier(.16,.85,.25,1)}
 body{
  --bg:#090e1e;--ink:#f6f8ff;--sub:#abb6d1;--accent:#8baaff;--fire:#3153ff;
- --edge:#b5ccff30;--panel:#131a30;--nav:#090e1ee0;--soft:#698cff14;--veil:#e5edff09;
+ --edge:#b5ccff30;--panel:#131a30;--nav:#090e1eee;--soft:#698cff14;--veil:#e5edff09;
  --bloom:#213cab69;--halo:#551cb72b;--traces:#7698ff52;--dot:#8eaaff42;--glass:#101934b0;
  --mono:Mono,monospace;--covers:url(media/covers.webp);color-scheme:dark;
  margin:0;color:var(--ink);background:var(--bg);font:16px/1.7 Be,Arial,sans-serif;
  -webkit-font-smoothing:antialiased;
 }
 body.day{
- --bg:#f8faff;--ink:#101423;--sub:#505b72;--accent:#234bea;--edge:#14276124;--panel:#fff;--nav:#f8faffe0;
+ --bg:#f8faff;--ink:#101423;--sub:#505b72;--accent:#234bea;--edge:#14276124;--panel:#fff;--nav:#f8faffee;
  --soft:#2556f40c;--veil:#ffffff6b;--bloom:#afcdff9c;--halo:#c7b7ff66;
  --traces:#3e61bc54;--dot:#7899dc73;--glass:#ffffffa6;color-scheme:light
 }
@@ -43,7 +43,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;strok
 svg[fill=currentColor]{fill:currentColor;stroke:none}
 img{display:block;max-width:100%}
 .wrap{width:min(87.5%,1580px);margin:auto}
-header{position:fixed;z-index:10;inset:0 0 auto;border-bottom:1px solid transparent;transition:background .4s,border-color .4s}
+header{position:fixed;z-index:10;inset:0 0 auto;border-bottom:1px solid transparent;transition:background .14s,border-color .14s}
 header.scrolled,header:has(.open){-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);background:var(--nav);border-color:var(--edge)}
 #progress{height:2px;background:var(--fire);transform-origin:left;transform:scaleX(0);position:absolute;inset:auto 0 -1px}
 .nav,.brand,nav,.tools,.tools button,.social,.actions,.button,.eyebrow,.base,.scroll,.launch,.over,.end,.bar,.controls,.stats,.row,.tags,.utility,.reel-link,.identity,.section-title,#sound,#replay,.contact,.chooser,.drag-hint,.location,#motion{display:flex;align-items:center}
@@ -151,6 +151,21 @@ h2{font-size:clamp(40px,5.05vw,90px);margin-bottom:48px}
 h3{font-size:clamp(23px,2.4vw,40px);letter-spacing:-.045em}
 .section-title{align-items:flex-start;gap:20px}
 .index-count{margin-top:.65em;font-size:15px}
+/* The word masks keep room for Vietnamese diacritics above the cap height. */
+.word-mask{display:inline-block;overflow:clip;vertical-align:bottom;margin:-.19em -.08em -.12em;padding:.19em .08em .12em}
+.word-mask>span{display:block;transform-origin:50% 100%}
+#home{--scroll:0}
+body:not(.still) .hero h1{translate:0 calc(var(--scroll)*-55px)}
+body:not(.still) .hero .eyebrow{translate:0 calc(var(--scroll)*-78px)}
+body:not(.still) .hero .role{translate:0 calc(var(--scroll)*-29px)}
+body:not(.still) .artwork{translate:0 calc(var(--scroll)*46px);rotate:calc(var(--scroll)*-11deg)}
+
+@media(max-width:760px){
+ body:not(.still) .artwork{translate:0 calc(var(--scroll)*-18px)}
+}
+@media print{
+ main *,footer *{opacity:1!important;clip-path:none!important;translate:none!important;scale:none!important;transform:none!important}
+}
 .gallery{display:grid;grid-template-columns:1fr 1fr;gap:70px 2.4vw;perspective:1300px}
 .work{display:block;min-width:0;align-self:start}
 .screen{isolation:isolate;border-radius:22px;overflow:hidden;position:relative;display:grid;place-items:center;aspect-ratio:16/9;transition:transform .4s;background:var(--panel)}
