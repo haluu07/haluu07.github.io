@@ -30,10 +30,10 @@ function tool(id,key,name){
 
 function controls(){
  document.body.classList.toggle('day',day)
- $('meta[name="theme-color"]').content=day?'#f8faff':'#090e1e'
+ $('meta[name="theme-color"]').content=day?'#04182f':'#06091f'
  document.body.classList.toggle('still',!motion)
  window.dispatchEvent(new Event('preferences'))
- tool('theme',day?'moon':'sun',day?t('Nền tối','Dark mode'):t('Nền sáng','Light mode'))
+ tool('theme',day?'moon':'sun',day?t('Lặn đêm','Night dive'):t('Lặn ban ngày','Day dive'))
  tool('motion',motion?'pause':'play',motion?t('Dừng hiệu ứng','Pause effects'):t('Bật hiệu ứng','Play effects'))
  tool('close','close',t('Đóng','Close'))
  const big=modal.classList.contains('big')
@@ -70,13 +70,13 @@ document.addEventListener('keydown',e=>{
  if(!modal.open&&e.key==='/'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();location.hash='terminal'}
 })
 controls()
-const scene=orbits(()=>motion&&!modal.open&&(!flight.active||document.body.classList.contains('arriving')))
+const scene=orbits(()=>motion)
 window.addEventListener('landed',scene.restart)
 $('#replay').onclick=()=>flight.play(true)
-$('.prev').ariaLabel=t('Mô hình trước','Previous shape')
-$('.next').ariaLabel=t('Mô hình sau','Next shape')
+$('.prev').ariaLabel=t('Sứa trước','Previous jellyfish')
+$('.next').ariaLabel=t('Sứa tiếp theo','Next jellyfish')
 $('#replay').title=$('#replay span').textContent
-$('.scroll').ariaLabel=t('Cuộn để khám phá','Scroll to explore')
+$('.scroll').ariaLabel=t('Cuộn để lặn','Scroll to dive')
 $('#theme').onclick=()=>{day=!day;save('mode',day?'day':'night');controls();scene.restart()}
 $('#motion').onclick=()=>{motion=!motion;save('motion',motion?'on':'off');controls();scene.restart()}
 reduced.onchange=()=>{motion=!reduced.matches&&read('motion')!=='off';controls();scene.restart()}
@@ -119,15 +119,20 @@ const awards=[
  ['trophy','APISI International Innovation and Entrepreneurship Competition','VKU · Đà Nẵng',t('KHUYẾN KHÍCH','HONORABLE MENTION')],
  ['trophy','Global Healthcare Innovation Hackathon','Harvard Health Systems Innovation Lab &amp; Phenikaa University',t('CHỨNG NHẬN HOÀN THÀNH','CERTIFICATE OF ACCOMPLISHMENT')]
 ]
-function setLayout(rows){
- $('.gallery').classList.toggle('rows',rows)
- $('#tiles').setAttribute('aria-pressed',String(!rows))
- $('#rows').setAttribute('aria-pressed',String(rows))
+const layouts=[
+ ['showcase','feature',t('Từng dự án','Showcase')],
+ ['tiles','',t('Dạng lưới','Grid view')],
+ ['rows','rows',t('Dạng danh sách','List view')]
+]
+for(const [id,mode,name] of layouts){
+ const btn=$('#'+id)
+ btn.title=btn.ariaLabel=name
+ btn.onclick=()=>{
+  $('.gallery').className='gallery '+mode
+  for(const [key] of layouts)$('#'+key).setAttribute('aria-pressed',String(id===key))
+  window.dispatchEvent(new Event('layoutchange'))
+ }
 }
-$('#tiles').title=$('#tiles').ariaLabel=t('Dạng lưới','Grid view')
-$('#rows').title=$('#rows').ariaLabel=t('Dạng danh sách','List view')
-$('#tiles').onclick=()=>setLayout(false)
-$('#rows').onclick=()=>setLayout(true)
 function stats(data){
  if(!data)return '<a class="back" href="https://github.com/haluu07">GitHub ↗</a>'
  const {total,active,best}=data
@@ -229,14 +234,14 @@ const copy={
  office:t('Theo dõi các tác tử AI trong một văn phòng 3D. Mỗi nhân vật xuất hiện khi nhận việc qua WebSocket.','Follow AI agents around a 3D office. Each character appears as tasks arrive over WebSocket.'),
  video:t('Tạo video bài giảng từ slide với giọng đọc tiếng Việt và phụ đề khớp theo từng câu.','Turn slides into video lessons with Vietnamese narration and sentence-level subtitles.')
 }
-$('.gallery').innerHTML=Object.keys(copy).map(key=>{
+$('.gallery').innerHTML=Object.keys(copy).map((key,i)=>{
  const [name,,stack]=projects[key]
  return `<a class="work" href="#${key}"><div class="screen">
   <div class="preview" role="img" aria-label="${t('Ảnh minh họa','Illustrated cover')} · ${name}"></div>
   <i></i><span>${icon('play')}</span><div class="elapsed"></div>
- </div><h3>${name} ${icon('external')}</h3><p>${copy[key]}</p><div class="tags">${stack.split(' · ').map(s=>'<span>'+s+'</span>').join('')}</div></a>`
+ </div><h3><span class="folio" aria-hidden="true">0${i+1}</span>${name} ${icon('external')}</h3><p>${copy[key]}</p><div class="tags">${stack.split(' · ').map(s=>'<span>'+s+'</span>').join('')}</div></a>`
 }).join('')
-$('.skill-list').innerHTML=tech.map(([name,...items])=>`<section><h3>${name}</h3><div class="tags">${items.map(n=>'<span>'+n+'</span>').join('')}</div></section>`).join('')
+$('.skill-list').innerHTML=tech.map(([name,...items])=>`<section><h3><button type="button">${name}</button></h3><div class="tags">${items.map(n=>'<span>'+n+'</span>').join('')}</div></section>`).join('')
 $('.award-list').innerHTML=awards.map(([,title,where,medal],i)=>{
  const rank=i<4?[t('Giải Nhất','1st place'),t('Giải Nhì','2nd place'),t('Giải Ba','3rd place'),t('Giải Ba','3rd place')][i]:medal
  const badge=i<4?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11v5c0 4-2 7-5.5 7S6.5 12 6.5 8V3ZM6.5 5H2.8c0 4 1.5 6 4.4 6m10.3-6h3.7c0 4-1.5 6-4.4 6M12 15v5m-4 1h8"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8 14 6.5 21l5.5-2.5 5.5 2.5-1.5-7M10 9l1.4 1.4L14 7.6"/></svg>'
@@ -254,6 +259,7 @@ document.querySelectorAll('.screen').forEach(card=>{
 async function city(){
  let data=window.calendar
  if(!data)try{data=await (await fetch('live/activity.json')).json()}catch{}
+ if(!Array.isArray(data?.days)||!data.days.length)data=null
  $('#data').innerHTML=stats(data)
  if(data)return mountCity($('#data'),data,t)
 }

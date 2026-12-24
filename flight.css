@@ -1,10 +1,10 @@
-#flight{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 41%,var(--bloom),transparent 68%),var(--bg);cursor:pointer}
+#flight{position:fixed;inset:0;z-index:20;background:linear-gradient(#00143177,#020d24ed),var(--reef) 65% 50%/cover,var(--bg);cursor:pointer}
 #flight canvas{position:absolute;inset:0;width:100%;height:100%}
 .signature{position:absolute;top:calc(41.2% + var(--radius) * 2.04);left:50%;translate:-50% 0;width:min(64vw,244px);text-align:center;animation:appear .42s both}
 .signature b{font:850 clamp(19px,3.5vmin,32px)/1 DM,Arial,sans-serif;letter-spacing:-.055em}
 .signature b span,#percent{color:var(--accent)}
 .meter{height:3px;border-radius:3px;overflow:hidden;background:var(--edge);margin:clamp(8px,2vh,17px) 0 8px}
-.meter i{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#7f43ff,var(--fire),#549bff)}
+.meter i{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#9f8cff,var(--fire),#88ffff)}
 .readout,#skip{display:flex;align-items:center;font:11px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.1em;justify-content:space-between;color:var(--sub)}
 #percent{font-weight:bold}
 #skip{position:absolute;bottom:max(env(safe-area-inset-bottom),4%);right:5%;border:1px solid var(--edge);padding:11px 16px 11px 18px;gap:10px;border-radius:32px}

@@ -81,7 +81,7 @@ const flight = (() => {
       fill([point, bottom[j], top[j], top[i]], edge, '#494ae5a0')
     })
     const chrome = ctx.createLinearGradient(-r*.38, -r*.6, r*.35, r*.65)
-    const shades = ['#a1e6ff','#4f96ff','#2848fd','#131ebe','#6d68fc','#293fee','#4aa2ff']
+    const shades = ['#e5fcff','#b9faff','#50dfee','#307fc2','#a69fff','#57dbe8','#e6ffff']
     shades.forEach((color, i) => chrome.addColorStop(i / 6, color))
     ctx.lineWidth = 1.35
     fill(top, chrome, '#a3c6ff')
@@ -103,10 +103,19 @@ const flight = (() => {
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.save()
     ctx.scale(canvas.width / w, canvas.height / h)
+    for(let i=0;i<68;i++){
+      const z=(i*23%67)/67
+      const y=h*(1.08-((i*.61803+p*(.08+z*.44))%1.18))
+      const x=w*((i*.3736)%1)+11*sin(i+time*.002)
+      ctx.beginPath()
+      ctx.arc(x,y,.7+z*z*4,0,tau)
+      ctx.strokeStyle='rgba(169,244,255,'+(.05+z*.27)+')'
+      ctx.stroke()
+    }
     ctx.translate(w / 2, h * .412)
     const swell = 1 + jump ** 3 * 8
     ctx.scale(swell, swell)
-    glow(0,0,r*2.15,pale?'#adbfff99':'#203ef064')
+    glow(0,0,r*2.15,pale?'#48eaff44':'#5b75ee55')
     // Thin sections of a twisting ring unfold from the centre.
     ctx.save()
     ctx.rotate(-.66 + time*.00048)
@@ -122,7 +131,7 @@ const flight = (() => {
         ctx.lineTo(x,y)
       }
       ctx.lineWidth=(i%10===0?1.55:.8)
-      ctx.strokeStyle=pale?(i<30?'#1c53ed':'#7231f3'):(i<30?'#8feaff':'#7778ff')
+      ctx.strokeStyle=pale?(i<30?'#70fffa':'#69a5ff'):(i<30?'#8feaff':'#7778ff')
       ctx.globalAlpha=(i%10===0?.48:.15)*breadth
       ctx.stroke()
     }
@@ -130,16 +139,16 @@ const flight = (() => {
     ctx.beginPath()
     ctx.arc(0,0,r*.96,0,tau)
     const disk = ctx.createLinearGradient(-r,-r,r,r)
-    disk.addColorStop(0,pale?'#fff':'#415590')
-    disk.addColorStop(.7,pale?'#e5edff':'#0a1024')
-    disk.addColorStop(1,pale?'#91baff':'#1a2e84')
+    disk.addColorStop(0,pale?'#1d8095':'#415590')
+    disk.addColorStop(.7,pale?'#04213a':'#0a1024')
+    disk.addColorStop(1,pale?'#26467a':'#1a2e84')
     ctx.fillStyle=disk
     ctx.fill()
     ctx.lineWidth=1.5
     ctx.strokeStyle=pale?'#fff':'#5165aa'
     ctx.stroke()
     ctx.lineWidth = 3
-    ctx.strokeStyle = pale?'#244bff':'#a6dcff'
+    ctx.strokeStyle = pale?'#8effef':'#a6dcff'
     const arc=p*tau-PI/2
     ctx.beginPath()
     ctx.arc(0,0,r*.96,-PI/2,arc)
@@ -155,7 +164,7 @@ const flight = (() => {
   function tick(now) {
     if (!start) start = now
     const elapsed = now - start
-    const p = min(ready ? 1 : .94, 1-pow(1-clamp(elapsed/1390),1.32))
+    const p = min(ready ? 1 : .94, 1-pow(1-clamp(elapsed/1140),1.32))
     if (p===1 && !end) {
       end = now
       layer.classList.add('leaving')
@@ -167,8 +176,8 @@ const flight = (() => {
     if (count !== previous) {
       const label = p<.37 ? 0 : p<.79 ? 1 : 2
       phase.textContent = (english
-        ? ['Welcome','Shaping light','Lưu Thế Hà']
-        : ['Xin chào','Tạo hình 3D','Lưu Thế Hà'])[label]
+        ? ['Welcome','Diving in','Lưu Thế Hà']
+        : ['Xin chào','Lặn xuống','Lưu Thế Hà'])[label]
       percent.textContent = String(count).padStart(3,'0') + '%'
       meter.style.transform = 'scaleX(' + p + ')'
       previous = count

@@ -7,7 +7,17 @@ function updateClock(){
 updateClock()
 setInterval(updateClock,1000)
 const navLinks = [...document.querySelectorAll('nav a')]
+const career=$('.career'),jobs=[...document.querySelectorAll('.timeline article')]
 const timeline = $('.timeline')
+const milestones=[...career.querySelectorAll('button')]
+const dates=['10.2025','03.2025','2023']
+milestones.forEach((button,i)=>{
+ button.ariaLabel=jobs[i].querySelector('h3').textContent+' · '+dates[i]
+ button.onclick=()=>{
+  const top=scrollY+timeline.getBoundingClientRect().top+jobs[i].offsetTop+jobs[i].offsetHeight*.5-innerHeight*.55
+  scrollTo({top,behavior:motion?'smooth':'instant'})
+ }
+})
 // Scroll is the playhead. Measure normal-flow positions separately from painting
 // so that the transforms never feed back into the next frame's progress.
 const scrollScenes=[]
@@ -54,13 +64,14 @@ for(const [i,link] of all('.work').entries()){
   const f=(1-p)**2
   // The frame opens while the cover settles from a closer crop.
   const side=(i%2?1:-1)
+  link.style.transform=p===1||!gallery.classList.contains('feature')?'':'perspective(1350px) translateZ('+(-170*f)+'px) rotateY('+(side*22*f)+'deg) rotateX('+(18*f)+'deg)'
   screen.style.clipPath=p===1?'':'inset(0 '+(f*13)+'% '+(f*90)+'% round '+(13+f*27)+'px)'
   screen.style.opacity=p===1?'':String(Math.min(1,p*3))
   preview.style.transform=p===1?'':'scale('+(1+.22*f)+') translate('+(side*f*4)+'%, '+(-f*5)+'%)'
  },i%2 ? .052 : 0)
 }
-for(const el of all('.work h3,.work p,.timeline article,.skill-list h3,.award')){
- sceneFor(el,.2,p=>lift(el,p,el.matches('.timeline article,.award')?42:26))
+for(const el of all('.work h3,.work p,.skill-list h3,.award')){
+ sceneFor(el,.2,p=>lift(el,p,el.matches('.award')?42:26))
 }
 for(const group of all('.tags')){
  const chips=[...group.children]
@@ -84,16 +95,25 @@ cityReady.then(view=>{
  revealModel($('#town'),view)
  layoutChanged()
 })
+let skillView
 let pending=false,dirty=true,homeHeight=0,limit=0,isGrid=false
 function measureScenes(){
  dirty=false
+ if(skillView){
+  const section=$('#skills')
+  skillView.top=section.offsetTop;skillView.height=section.offsetHeight
+ }
  limit=html.scrollHeight-innerHeight
  homeHeight=home.offsetHeight
- isGrid=!gallery.classList.contains('rows')&&innerWidth>760
+ isGrid=!gallery.matches('.rows,.feature')&&innerWidth>760
  for(const item of scrollScenes){
   let node=item.el,y=0
   while(node){
-   y+=node.offsetTop
+   // A pinned column's offsetTop includes how far it has already stuck.
+   // Its normal position is the start of the section's content box.
+   if(node.matches('.split>div:first-child')&&getComputedStyle(node).position==='sticky'){
+    y+=parseFloat(getComputedStyle(node.parentElement).paddingTop)
+   }else y+=node.offsetTop
    node=node.offsetParent
   }
   item.top=y
@@ -111,12 +131,36 @@ function trackPage(){
  const y=Math.max(0,window.scrollY),h=innerHeight
  const section=navLinks.filter(a=>$(a.hash).getBoundingClientRect().top<=h*.42).at(-1)
  const box=timeline.getBoundingClientRect()
- const depth=motion?clamp01((h*.72-box.top)/box.height):1
+ const progress=clamp01(y/Math.max(1,limit))
+ const mobile=innerWidth<=760
+ const heights=jobs.map(item=>item.offsetHeight)
+ const stops=jobs.map((item,k)=>item.offsetTop+heights[k]*(mobile ? .5 : .45))
+ const readPos=h*(mobile ? .55 : .51)-box.top
+ const i=stops.reduce((best,y,k)=>Math.abs(y-readPos)<Math.abs(stops[best]-readPos)?k:best,0)
+ if(career.firstElementChild.textContent!==dates[i])career.firstElementChild.textContent=dates[i]
+ const active=readPos<stops[1]?0:1
+ const year=(active+clamp01((readPos-stops[active])/(stops[active+1]-stops[active])))/2
+ career.style.setProperty('--year',year)
+ jobs.forEach((el,k)=>{
+  if(i===k&&milestones[k].ariaCurrent!=='step')milestones[k].setAttribute('aria-current','step')
+  if(i!==k)milestones[k].removeAttribute('aria-current')
+  el.classList.toggle('reading',k===i)
+  // Approach each entry in perspective. Leave its central reading area still.
+  const dist=(stops[k]-readPos)/h
+  const room=Math.max(0,heights[k]/h-(mobile ? .56 : .76))*.5
+  const f=motion?clamp01((Math.abs(dist)-room-(mobile ? .21 : .22))/(mobile ? .34 : .39)):0
+  const tilt=Math.sign(dist)*f*f*(mobile ? .27 : 1)
+  el.style.transform=f?'perspective(1150px) translateZ('+(-250*tilt)+'px) rotateX('+(13*tilt)+'deg)':''
+  el.style.opacity=f?String(1-f*f):''
+ })
+ const drift=motion?clamp01((readPos+box.height*.25)/(box.height*1.5)):0
+ if(!modal.open)scene.seek(progress,clamp01(y/Math.max(1,homeHeight*.78)),drift)
+ $('#gauge').style.setProperty('--visibility',clamp01((y-h*.52)/(h*.3))*clamp01((limit-y)/(h*.34)))
  const focused=document.activeElement?.matches(':focus-visible')?document.activeElement:null
  const atEnd=limit-y
  const heroShift=motion?clamp01(y/Math.max(homeHeight,1)):0
  if(y<=homeHeight+200)home.style.setProperty('--scroll',heroShift.toFixed(4))
- timeline.style.setProperty('--depth',depth)
+ if(skillView)skillView.seek(motion?clamp01((y+h-skillView.top)/(h+skillView.height)):0)
  for(const link of navLinks)link.classList.toggle('active',link===section)
  $('header').classList.toggle('scrolled',y>16)
  $('#progress').style.transform='scaleX('+clamp01(y/Math.max(1,limit))+')'
@@ -133,6 +177,7 @@ function trackPage(){
 }
 window.addEventListener('scroll',scheduleScroll,{passive:true})
 window.addEventListener('resize',layoutChanged)
+window.addEventListener('layoutchange',layoutChanged)
 window.addEventListener('pageshow',layoutChanged)
 window.addEventListener('preferences',()=>{layoutChanged();updateClock()})
 document.addEventListener('focusin',scheduleScroll)
@@ -233,12 +278,14 @@ function skillModel(){
  const forms=Array.from({length:count},(_,i)=>surface(i))
  const dots=forms.map(f=>f[0].slice())
  const projected=dots.map(()=>[0,0,0])
- let target=0, w, h, frame, last=0, time=0, elapsed=0, cursorX=0, cursorY=0, locked=false, visible=false
+ let target=0, w, h, frame, last=0, time=0, cursorX=0, cursorY=0, visible=false
  function select(index){
   target=index
-  elapsed=0
-  categories.forEach((row,i)=>row.classList.toggle('current',index===i))
-  if(!motion)draw(1)
+  categories.forEach((row,i)=>{
+   row.classList.toggle('current',index===i)
+   row.querySelector('button').setAttribute('aria-pressed',String(index===i))
+  })
+  refresh(true)
  }
  function draw(mix){
   if(!w||!h)return
@@ -260,7 +307,7 @@ function skillModel(){
    point[2]=depth
   }
   g.globalAlpha=day?.24:.3
-  g.strokeStyle=day?'#203cec':'#67b5ff'
+  g.strokeStyle=day?'#9afbff':'#67b5ff'
   g.lineWidth=.65
   g.beginPath()
   const stride=target===1?144:cols
@@ -279,7 +326,7 @@ function skillModel(){
   for(let i=0;i<count;i++){
    const [x,y,z]=projected[i], k=Math.max(0,Math.min(1,.52+.53*z))
    const size=(.35+k*1.12)*Math.min(1.12,unit/128)
-   g.fillStyle=day?(y>h/2?'#3f23e0':'#1341eb'):(y>h/2?'#75a2ff':'#b0f5ff')
+   g.fillStyle=day?(y>h/2?'#afadff':'#61f5ff'):(y>h/2?'#75a2ff':'#b0f5ff')
    g.globalAlpha=.18+.8*k
    g.beginPath();g.arc(x,y,size,0,tau);g.fill()
    if(k>.68 && i%8===0){
@@ -288,21 +335,21 @@ function skillModel(){
   }
   g.globalAlpha=1
  }
- function animate(ms){
+ function animate(now){
   if(!visible||!motion||modal.open||document.hidden)return
-  if(ms-last>30){
-   const dt=Math.min(.06,(ms-last)/1000)
-   last=ms;time+=dt
-   if(!locked)elapsed+=dt
-   if(elapsed>4.4)select((target+1)%4)
-   draw(1-Math.exp(-dt*4.8))
-  }
-  frame=requestAnimationFrame(animate)
+  const dt=now-last
+  last=now
+  draw(1-Math.exp(-dt/145))
+  if(now-start<780)frame=requestAnimationFrame(animate)
+  else draw(1)
  }
- function refresh(){
+ let start=0
+ function refresh(change=false){
   cancelAnimationFrame(frame)
-  draw(motion?0:1)
-  frame=requestAnimationFrame(animate)
+  if(change===true&&motion&&visible){
+   start=last=performance.now()
+   frame=requestAnimationFrame(animate)
+  }else draw(1)
  }
  new ResizeObserver(()=>{
   const scale=Math.min(2,devicePixelRatio)
@@ -313,135 +360,47 @@ function skillModel(){
  }).observe(control)
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh()}).observe(control)
  categories.forEach((row,i)=>{
-  row.onpointerenter=e=>{if(e.pointerType==='mouse'){locked=true;select(i)}}
-  row.onpointerleave=()=>{locked=false}
+  const btn=row.querySelector('button')
+  row.onpointerenter=e=>{if(e.pointerType==='mouse')select(i)}
   row.onclick=()=>select(i)
+  btn.onfocus=()=>select(i)
  })
  control.onclick=()=>select((target+1)%categories.length)
  control.onpointermove=e=>{
   if(!motion||e.pointerType==='touch')return
   const box=control.getBoundingClientRect()
-  cursorX=(e.clientX-box.left)/w-.5;cursorY=(e.clientY-box.top)/h-.5
+  cursorX=(e.clientX-box.left)/w-.5;cursorY=(e.clientY-box.top)/h-.5;draw(0)
  }
- control.onpointerleave=()=>{cursorX=cursorY=0}
+ control.onpointerleave=()=>{cursorX=cursorY=0;draw(0)}
  document.addEventListener('visibilitychange',refresh)
  window.addEventListener('preferences',refresh)
  select(0)
+ return {seek(p){
+  if(time===p*9)return
+  time=p*9
+  if(visible)draw(0)
+ }}
 }
-skillModel()
+skillView=skillModel()
+layoutChanged()
 flight.prepare()
 
-// Optional sound design. No audio context is started until the listener opts in.
-function soundtrack(){
- const toggle=$('#sound')
- const AudioEngine=window.AudioContext||window.webkitAudioContext
- if(!AudioEngine){toggle.hidden=true;return}
- let audio,master,timer,bar=0,enabled=false
- const score=[
-  [110,164.81,220,261.63,329.63],
-  [87.31,130.81,174.61,220,329.63],
-  [130.81,196,261.63,329.63,392],
-  [98,146.83,196,293.66,329.63]
- ]
- function note(hz,gain,attack,life,delay=0){
-  const start=audio.currentTime+delay
-  const osc=audio.createOscillator(),amp=audio.createGain()
-  osc.frequency.value=hz
-  amp.gain.setValueAtTime(0,start)
-  amp.gain.linearRampToValueAtTime(gain,start+attack)
-  amp.gain.exponentialRampToValueAtTime(.0001,start+life)
-  osc.connect(amp).connect(master);osc.start(start);osc.stop(start+life)
- }
- function play(){
-  const chord=score[bar++%score.length]
-  chord.forEach((hz,i)=>note(hz,.068-i*.009,1.45,8,.115*i))
-  note(chord[3]*2,.025,.04,3,.12)
-  note(chord[4]*2,.018,.04,3.3,1.5)
- }
- function label(){
-  toggle.setAttribute('aria-pressed',String(enabled))
-  toggle.querySelector('span').textContent=enabled?t('Tắt âm thanh','Mute sound'):t('Bật âm thanh','Enable sound')
-  toggle.title=toggle.querySelector('span').textContent
- }
- label()
- async function update(){
-  clearInterval(timer)
-  if(!audio)return
-  if(!enabled||document.hidden){await audio.suspend();return}
-  try{await audio.resume()}catch{enabled=false;label();return}
-  if(enabled&&!document.hidden){play();timer=setInterval(play,4400)}
- }
- toggle.onclick=()=>{
-  if(!audio){
-   try{audio=new AudioEngine()}catch{toggle.hidden=true;return}
-   master=audio.createGain()
-   master.gain.value=.52
-   master.connect(audio.destination)
-  }
-  enabled=!enabled;label();update()
- }
- document.addEventListener('visibilitychange',update)
- window.addEventListener('pagehide',()=>{if(audio){enabled=false;label();update()}})
- for(const target of document.querySelectorAll('#ignite,#replay,.chooser button,.work,.reel-link,#sculpture')){
-  target.addEventListener('click',()=>{
-   if(!enabled)return
-   note(440,.056,.025,1.1)
-   note(659.26,.036,.02,1.5,.09)
-  })
- }
+// Optional ambient water. Only start playback after a button press.
+const ambience=new Audio()
+const sound=$('#sound')
+ambience.loop=true
+ambience.volume=.42
+let listening=false
+async function listen(enabled){
+ listening=enabled
+ if(enabled&&!document.hidden){
+  if(!ambience.src)ambience.src='media/dive.mp3'
+  try{await ambience.play()}catch{listening=false}
+ }else ambience.pause()
+ sound.setAttribute('aria-pressed',String(listening))
+ sound.title=sound.querySelector('span').textContent=listening?t('Tắt âm thanh','Mute sound'):t('Bật âm thanh dưới nước','Enable underwater sound')
 }
-soundtrack()
-
-// Fold a ruled surface into a flowing ribbon. Stop painting outside the viewport.
-function ribbon(){
- const c=$('#silk'),g=c.getContext('2d')
- let width,height,visible=false,frame=0,phase=0,last=0
- function draw(){
-  const w=width,h=height
-  g.clearRect(0,0,w,h)
-  const paint=g.createLinearGradient(0,0,w,h*.2)
-  paint.addColorStop(0,'rgba(119,181,255,0)')
-  paint.addColorStop(.26,'#79a7ff')
-  paint.addColorStop(.66,'#f0faff')
-  paint.addColorStop(1,'#95a5ff')
-  g.strokeStyle=paint
-  for(let i=0;i<=84;i++){
-   const v=i/84-.5
-   g.beginPath()
-   for(let j=0;j<=160;j++){
-    const u=j/160,theta=phase+u*6.4+v*1.95
-    const x=u*w
-    const y=h*(.54+.27*Math.sin(theta)+v*.54*Math.cos(phase*.65+u*8)+.048*Math.cos(theta*2.5))
-    g.lineTo(x,y)
-   }
-   g.globalAlpha=.42+.19*Math.sin(v*9+phase)
-   g.lineWidth=i%14?.85:1.65;g.stroke()
-  }
- }
- function step(ms){
-  if(!visible||!motion||document.hidden||modal.open)return
-  if(ms-last>36){
-   phase+=Math.min(65,ms-last)*.00043
-   last=ms
-   draw()
-  }
-  frame=requestAnimationFrame(step)
- }
- function reset(){
-  cancelAnimationFrame(frame)
-  if(!visible)return
-  draw()
-  frame=requestAnimationFrame(step)
- }
- new ResizeObserver(()=>{
-  const k=Math.min(1.7,devicePixelRatio)
-  width=c.clientWidth;height=c.clientHeight
-  c.width=width*k;c.height=height*k
-  g.setTransform(k,0,0,k,0,0)
-  reset()
- }).observe(c)
- new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;reset()}).observe(c)
- document.addEventListener('visibilitychange',reset)
- window.addEventListener('preferences',reset)
-}
-ribbon()
+sound.onclick=()=>listen(!listening)
+document.addEventListener('visibilitychange',()=>listen(listening))
+window.addEventListener('pagehide',()=>listen(false))
+listen(false)
