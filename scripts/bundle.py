@@ -32,7 +32,7 @@ names=['proteus','agri','office','video']
 films={f'{name}.jpg':encode(f'media/{name}.jpg') for name in names}
 if args.pages:
     films.update({f'{name}.mp4':f'media/{name}.mp4' for name in names})
-for script in ['flight','vendor/three','city','orbit','app','motion']:
+for script in ['flight','vendor/three','city','water','orbit','app','motion']:
     code=read(script+'.js')
     if script=='motion' and not args.pages:
         code=code.replace('media/dive.mp3',encode('media/dive.mp3'))

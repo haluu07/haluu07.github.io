@@ -133,6 +133,7 @@ function trackPage(){
  const box=timeline.getBoundingClientRect()
  const progress=clamp01(y/Math.max(1,limit))
  const mobile=innerWidth<=760
+ const pinned=motion&&innerWidth>=940&&h>=650
  const heights=jobs.map(item=>item.offsetHeight)
  const stops=jobs.map((item,k)=>item.offsetTop+heights[k]*(mobile ? .5 : .45))
  const readPos=h*(mobile ? .55 : .51)-box.top
@@ -149,12 +150,27 @@ function trackPage(){
   const dist=(stops[k]-readPos)/h
   const room=Math.max(0,heights[k]/h-(mobile ? .56 : .76))*.5
   const f=motion?clamp01((Math.abs(dist)-room-(mobile ? .21 : .22))/(mobile ? .34 : .39)):0
+  if(pinned){
+   // In the reading zone the next role approaches the lens as the
+   // previous one passes through it. The DOM stays in document order.
+   const pitch=heights[k]
+   const t=(readPos-stops[k])/pitch
+   const shift=Math.min(stops[2],Math.max(stops[0],readPos))-stops[k]
+   const edge=clamp01((Math.abs(t)-.21)/.31)
+   const fade=edge*edge*(3-2*edge)
+   const direction=Math.sign(t)
+   el.style.opacity=String(1-fade)
+   el.style.transform='translateY('+Math.round(shift*.96-direction*fade*42)+'px)'+(fade?' perspective(1050px) translateZ('+(direction*fade*209)+'px)':'')
+   el.style.filter=edge>0&&edge<1?'blur('+(fade*7)+'px)':''
+   el.style.pointerEvents=fade>.8?'none':''
+   return
+  }
+  el.style.filter=el.style.pointerEvents=''
   const tilt=Math.sign(dist)*f*f*(mobile ? .27 : 1)
   el.style.transform=f?'perspective(1150px) translateZ('+(-250*tilt)+'px) rotateX('+(13*tilt)+'deg)':''
   el.style.opacity=f?String(1-f*f):''
  })
- const drift=motion?clamp01((readPos+box.height*.25)/(box.height*1.5)):0
- if(!modal.open)scene.seek(progress,clamp01(y/Math.max(1,homeHeight*.78)),drift)
+ if(!modal.open)scene.seek(progress,clamp01(y/Math.max(1,homeHeight*1.02)))
  $('#gauge').style.setProperty('--visibility',clamp01((y-h*.52)/(h*.3))*clamp01((limit-y)/(h*.34)))
  const focused=document.activeElement?.matches(':focus-visible')?document.activeElement:null
  const atEnd=limit-y

@@ -73,13 +73,13 @@ controls()
 const scene=orbits(()=>motion)
 window.addEventListener('landed',scene.restart)
 $('#replay').onclick=()=>flight.play(true)
-$('.prev').ariaLabel=t('Sứa trước','Previous jellyfish')
-$('.next').ariaLabel=t('Sứa tiếp theo','Next jellyfish')
+$('.prev').ariaLabel=t('Màu trước','Previous colour')
+$('.next').ariaLabel=t('Màu tiếp theo','Next colour')
 $('#replay').title=$('#replay span').textContent
 $('.scroll').ariaLabel=t('Cuộn để lặn','Scroll to dive')
-$('#theme').onclick=()=>{day=!day;save('mode',day?'day':'night');controls();scene.restart()}
-$('#motion').onclick=()=>{motion=!motion;save('motion',motion?'on':'off');controls();scene.restart()}
-reduced.onchange=()=>{motion=!reduced.matches&&read('motion')!=='off';controls();scene.restart()}
+$('#theme').onclick=()=>{day=!day;save('mode',day?'day':'night');controls()}
+$('#motion').onclick=()=>{motion=!motion;save('motion',motion?'on':'off');controls()}
+reduced.onchange=()=>{motion=!reduced.matches&&read('motion')!=='off';controls()}
 const projects={
  office:['AI Office 3D','haluu07/Van_Phong_AI','React · Three.js · WebSocket',
  t('Mình kết nối tác tử AI với nhân vật 3D qua WebSocket. Khi nhận nhiệm vụ, nhân vật xuất hiện tại bàn làm việc.','I connected AI agents to 3D characters over WebSocket. Each agent appears at a desk when it receives a task.'),
