@@ -23,9 +23,11 @@ const flight = (() => {
   const {PI, cos, sin, pow, min, max} = Math
   const tau = 2 * PI
   const clamp = n => min(1, max(0, n))
+  // Let the mark turn and the highlight pass while the scene loads in parallel.
+  const dialMs = 1600, diveMs = 600
   let pale
   let w, h, r, frame, timeout, cleanup, start, end, replay, ready = false
-  let previous = -1, painted = -100
+  let previous = -1, painted = -100, elapsed = 0, lastTick
   function resize() {
     w = layer.clientWidth
     h = layer.clientHeight
@@ -167,19 +169,23 @@ const flight = (() => {
   }
 
   function tick(now) {
-    if (!start) start = now
-    const elapsed = now - start
-    const p = min(ready ? 1 : .94, 1-pow(1-clamp(elapsed/930),1.32))
+    if (!start) start = lastTick = now
+    // Avoid racing through a label after a long first paint. Bound the
+    // catch-up so a slow device waits at most another 300 ms for the dial.
+    elapsed = max(now-start-300, elapsed+min(100,now-lastTick))
+    lastTick = now
+    const u = clamp(elapsed / dialMs)
+    const p = min(ready ? 1 : .94, u - .28 * sin(tau * u) / tau)
     if (p===1 && !end) {
       end = now
       layer.classList.add('leaving')
       document.body.classList.add('arriving')
     }
-    const jump = end ? clamp((now-end)/510) : 0
+    const jump = end ? clamp((now-end)/diveMs) : 0
     if (jump===1) return stop()
     const count = Math.floor(p*100)
     if (count !== previous) {
-      const label = p<.37 ? 0 : p<.79 ? 1 : 2
+      const label = p<.32 ? 0 : p<.72 ? 1 : 2
       phase.textContent = (english
         ? ['Welcome','Diving in','Lưu Thế Hà']
         : ['Xin chào','Lặn xuống','Lưu Thế Hà'])[label]
@@ -209,8 +215,10 @@ const flight = (() => {
   function play(again = false) {
     if (!ctx || !layer.hidden || (again && document.body.classList.contains('still'))) return
     clearTimeout(cleanup)
-    start = end = 0
+    start = end = elapsed = 0
     previous = -1
+    painted = -100
+    layer.style.setProperty('--dive-time', diveMs+'ms')
     pale = document.body.classList.contains('day')
     replay = again
     layer.hidden = false

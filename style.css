@@ -131,7 +131,7 @@ body:not(.still) .hero h1{translate:0 calc(var(--scroll)*-55px)}
 body:not(.still) .hero .eyebrow{translate:0 calc(var(--scroll)*-78px)}
 body:not(.still) .hero .role{translate:0 calc(var(--scroll)*-29px)}
 @media print{
- main *,footer *{opacity:1!important;clip-path:none!important;translate:none!important;scale:none!important;transform:none!important}
+ main *,footer *{opacity:1!important;clip-path:none!important;translate:none!important;rotate:none!important;scale:none!important;transform:none!important}
 }
 .gallery{display:grid;grid-template-columns:1fr 1fr;gap:70px 2.4vw}
 .work{display:block;min-width:0;align-self:start}
@@ -217,6 +217,11 @@ small{color:var(--sub);font-size:14px;display:block}
  -webkit-mask-image:var(--fog);mask-image:var(--fog)
 }
 #town:focus-visible{-webkit-mask-image:none;mask-image:none}
+/* Keep the focused content aligned with its keyboard outline. */
+.work:focus-visible>*,.identity:focus-visible img,#sculpture:focus-visible canvas,#town:focus-visible,
+.skill-list section:has(:focus-visible),.award:has(:focus-visible){
+ translate:none!important;rotate:none!important;transform:none!important
+}
 .controls{gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .btn{font-size:21px;padding:8px;min-width:44px;min-height:44px;line-height:1}
 .controls output{margin-left:auto;color:var(--accent);font:14px var(--mono)}

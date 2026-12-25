@@ -23,7 +23,7 @@ The Pages workflow builds two editions. The web edition starts loading a content
 
 Where available, a Web Worker draws to an OffscreenCanvas. It keeps one frame in progress and the latest requested camera position. If the browser cannot run WebGL in a worker, the page builds the same scene in small batches on the main thread. The renderer adjusts resolution under sustained load, limits idle redraws and stops when the tab is hidden. The skills and city canvases allocate their full drawing buffers close to the viewport.
 
-The water continues in front of the page. A transparent canvas shares the reef's projected sun, clock and scroll distance for nearby bubbles, particles and light shafts. Its drawing buffer is capped at 420,000 pixels. The headings sample the existing reef texture. Project illustrations fade into the water column with soft masks. The full project videos keep their original colors in the player.
+The water continues in front of the page. A transparent canvas shares the reef's projected sun, clock and scroll distance for nearby bubbles, particles and light shafts. Its drawing buffer is capped at 420,000 pixels. As you scroll, the headings, project illustrations and bubbles follow the same current. The illustrations drift farther than the text and tilt slightly. Both settle when you stop scrolling. The full project videos keep their original colors in the player.
 
 Run the following from the repository root to preview both editions locally.
 

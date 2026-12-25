@@ -66,6 +66,75 @@ for(const heading of all('main h2, footer h2')){
   })
  })
 }
+
+// Move a line as one piece so baselines and Vietnamese marks stay intact.
+// Only the large, already separated words have a small phase difference.
+function followWater(){
+ const groups=new Map(),visible=new Set()
+ let lens=0,trail=0,scale=1
+ const observer=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+   for(const layer of groups.get(entry.target)){
+    if(entry.isIntersecting)visible.add(layer)
+    else {visible.delete(layer);clear(layer)}
+   }
+  }
+  paint(lens,trail)
+ },{rootMargin:'180px 0px'})
+ function add(el,amount,phase,roll=0){
+  if(!el)return
+  // Keep reveal translations, perspective transforms and mouse tilt on
+  // their own channels. The link and its focus outline never drift.
+  const lifted=el.matches('.over,.work h3,.work p,.award,.eyebrow,.role')
+  // Observe the stationary parent so a moving child at the viewport edge
+  // can't repeatedly turn its own movement on and off.
+  const group=el.parentElement
+  if(!groups.has(group)){
+   groups.set(group,[])
+   observer.observe(group)
+  }
+  groups.get(group).push({el,amount,phase,roll,lifted})
+ }
+ function clear({el,lifted,roll}){
+  el.style[lifted?'transform':'translate']=''
+  if(roll)el.style.rotate=''
+ }
+ function paint(position,behind){
+  lens=position;trail=behind
+  const wake=Math.tanh((lens-trail)*limit/90)
+  const strength=scale*Math.min(1,lens*65,(1-lens)*45)
+  for(const layer of visible){
+   if(!motion||!strength){clear(layer);continue}
+   const {el,amount,phase,roll,lifted}=layer
+   const d=lens+(trail-lens)*(roll ? .85 : .32)
+   const wave=crossCurrent(d,phase)
+   const lift=Math.cos(d*49-phase)
+   const a=amount*strength
+   const x=(a*(wave+.13*wake)).toFixed(2)+'px'
+   const y=(a*(.31*lift+.52*wake)).toFixed(2)+'px'
+   if(lifted)el.style.transform='translate3d('+x+','+y+',0)'
+   else el.style.translate=x+' '+y
+   if(roll)el.style.rotate=(roll*strength*(.82*lift+.18*wake)).toFixed(3)+'deg'
+  }
+ }
+ for(const title of all('h1,main h2,footer h2')){
+  Array.from(title.children).forEach((word,i)=>add(word,14,.16*i))
+ }
+ for(const el of all('.eyebrow,.role,.intro,.over,.work p,.work .tags'))add(el,7,.45)
+ for(const el of all('.timeline article,.work h3,.identity img'))add(el,11,.29)
+ all('.skill-list section').forEach((el,i)=>add(el,10,.22+i*.25))
+ all('.award').forEach((el,i)=>add(el,7,.25+i*.17))
+ for(const el of all('.screen'))add(el,24,.78,1.2)
+ add($('#sculpture canvas'),17,.69,1)
+ cityReady.then(()=>{add($('.stats'),7,.45);add($('#town'),11,.6)})
+ scene.follow(paint)
+ return ()=>{
+  scale=Math.min(1,innerWidth/780,innerHeight/620)
+  paint(lens,trail)
+ }
+}
+const fitCurrent=followWater()
+
 for(const [i,link] of all('.work').entries()){
  const screen=link.querySelector('.screen'),preview=link.querySelector('.preview')
  sceneFor(screen,.40,(p,exit)=>{
@@ -134,6 +203,7 @@ function measureScenes(){
   item.imageCenter=item.el.matches('.screen') ? y+item.el.offsetHeight/2 : null
   item.last=-1
  }
+ fitCurrent()
 }
 function scheduleScroll(){
  if(!pending)requestAnimationFrame(trackPage)

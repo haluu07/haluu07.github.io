@@ -1,3 +1,10 @@
+// Two swells travelling along the camera's 59-unit path. A small phase
+// offset lets neighbouring objects sample the same current at different depths.
+function crossCurrent(progress,phase=0){
+ const d=progress*59
+ return .74*Math.sin(d*.83-phase)+.26*Math.sin(d*1.39-phase*.63)
+}
+
 // The last few metres of water pass in front of the content. Use the same
 // sun projection, dive distance and clock as the reef, including on rewind.
 function nearWater(canvas){
@@ -61,10 +68,11 @@ function nearWater(canvas){
   }
   g.setTransform(scale,0,0,scale,0,0)
   const count=min(motes.length,Math.ceil(w*h/11500))
+  const drift=crossCurrent(d)*min(w*.032,h*.026)
   for(let i=0;i<count;i++){
    const {a,z,r,bubble:isBubble}=motes[i]
    const p=fraction(z+d*4.8),k=.59+p*p*.94
-   const x=w*(.5+k*r*cos(a)*.96)+h*(.033*sin(t*.41+a+d*14)-pan*.035*k)
+   const x=w*(.5+k*r*cos(a)*.96)+h*(.033*sin(t*.41+a+d*14)-pan*.035*k)+drift*k
    const y=h*(fraction(.5+k*r*sin(a)*.94-t*(isBubble?.052:.012)-tilt*.025*k+d*.8)*1.16-.08)
    const size=(isBubble?15:i%7?8:30)*k
    if(x < -size||x > w+size)continue
@@ -90,7 +98,7 @@ function orbits(isMoving){
  const ready=new Promise(resolve=>{resolveReady=resolve})
  let width,height,quality=1,pan=0,tilt=0,aimX=0,aimY=0,cinema=0,entry=0
  let worker,busy=false,queued=null,expiry,blob,filmPaused=false
- let foreground
+ let foreground,onCurrent,trail=0
  function resize(){
   width=max(1,root.clientWidth);height=max(1,root.clientHeight)
   draw()
@@ -225,7 +233,7 @@ function orbits(isMoving){
  }
  let samples=0,sampleFrom=0,activeFrames=0,headroom=0
  function resume(){
-  if(!frame&&awake()&&((stage&&!lost)||spin||scroll!==target||part!==opening)){
+  if(!frame&&awake()&&((stage&&!lost)||spin||scroll!==target||part!==opening||trail!==scroll)){
    previous=sampleFrom=performance.now();samples=activeFrames=headroom=0
    frame=requestAnimationFrame(animate)
   }
@@ -261,6 +269,13 @@ function orbits(isMoving){
    scroll=k===1?target:scroll+(target-scroll)*k
    part=k===1?opening:part+(opening-part)*k
   }
+  // A second, slower layer trails the lens. Its signed distance gives the
+  // content a short lift on wheel steps and decays to zero at rest.
+  if(!cinema&&(settling||trail!==scroll)){
+   trail+=(scroll-trail)*(1-Math.exp(-dt/96))
+   if(ms-changed>=620||Math.abs(scroll-trail)<.00004)trail=scroll
+   onCurrent?.(scroll,trail)
+  }
   const turning=spin>0
   if(turning){
    spin*=Math.exp(-min(.05,dt*.001)*5)
@@ -270,7 +285,7 @@ function orbits(isMoving){
    draw()
    painted=ms
   }
-  if((stage&&!lost)||turning||settling)frame=requestAnimationFrame(animate)
+  if((stage&&!lost)||turning||settling||trail!==scroll)frame=requestAnimationFrame(animate)
  }
  function boost(){
   if(!isMoving()){step(1);return}
@@ -350,7 +365,12 @@ function orbits(isMoving){
   changed=performance.now()
   sky.style.setProperty('--dive',progress)
   root.style.setProperty('--under',ease(reveal))
-  if(snap){scroll=target;part=opening;draw()}
+  if(snap){
+   trail=scroll=target
+   part=opening
+   onCurrent?.(scroll,trail)
+   draw()
+  }
   resume()
  }
  // The screening shares the live reef, lens and water clock.
@@ -358,7 +378,7 @@ function orbits(isMoving){
   const entering=!cinema
   cinema=1
   entry=0
-  scroll=target=progress
+  trail=scroll=target=progress
   part=opening=clamp(progress/.095)
   sky.style.setProperty('--dive',progress)
   root.style.setProperty('--under',ease(part))
@@ -372,5 +392,5 @@ function orbits(isMoving){
   initial=true
   // trackPage immediately restores the exact scroll pose on exit.
  }
- return {ready,restart,boost,seek,film,leave}
+ return {ready,restart,boost,seek,film,leave,follow(fn){onCurrent=fn}}
 }

@@ -20,8 +20,9 @@
 @keyframes focus-in{from{opacity:0;transform:translateY(26px) rotateX(-24deg)}}
 @keyframes takeoff{from{opacity:.18}}
 @keyframes slide-in{from{opacity:0;transform:translateY(-20px)}}
-#flight.leaving{animation:warp .51s forwards;pointer-events:none}
-.leaving .signature,.leaving #skip{animation:lift .23s both}
+/* Keep taps on the fading intro until the hand-off to the hero. */
+#flight.leaving{animation:warp var(--dive-time) forwards}
+.leaving .signature{animation:lift .23s both}
 .arriving .artwork{animation:takeoff .74s var(--ease) both}
 .arriving header{animation:slide-in .68s .28s var(--ease) both}
 .arriving h1{perspective:700px}
