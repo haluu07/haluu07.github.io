@@ -19,7 +19,15 @@ function mountCity(root,{days},t){
  updateLabel()
  const clamp=(v,min,max)=>Math.max(min,Math.min(v,max))
  const colors=[['#26345b','#192747','#131e38'],['#708cfe','#485ce7','#353baf'],['#83bcff','#5384ff','#4751e2'],['#9de7ff','#56c2ff','#446dff'],['#e0ffff','#84eaff','#5b8eff']]
+ let near=false
  function draw(){
+  if(!near||!w||!h)return
+  const dpr=Math.min(devicePixelRatio,2)
+  const width=Math.round(w*dpr),height=Math.round(h*dpr)
+  if(c.width!==width||c.height!==height){
+   c.width=width;c.height=height
+   g.setTransform(dpr,0,0,dpr,0,0)
+  }
   g.clearRect(0,0,w,h)
   const ca=Math.cos(angle),sa=Math.sin(angle),sz=zoom*Math.min(w/30,h/20),y0=h*.575
   const convert=(x,z,a)=>[w/2+(x*ca-z*sa)*sz,y0+((x*sa+z*ca)*elevation-a)*sz]
@@ -63,10 +71,13 @@ function mountCity(root,{days},t){
   updateLabel()
  }
  const resize=new ResizeObserver(()=>{
-  const dpr=Math.min(devicePixelRatio,2)
-  w=c.clientWidth;h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;g.setTransform(dpr,0,0,dpr,0,0);draw()
+  w=c.clientWidth;h=c.clientHeight;draw()
  })
  resize.observe(c)
+ new IntersectionObserver(([entry])=>{
+  near=entry.isIntersecting
+  if(near)draw()
+ },{rootMargin:'500px'}).observe(c)
  // Animate only the heights. Counts and selected dates are always factual.
  function setProgress(value){
   if(value===progress)return

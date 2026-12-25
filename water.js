@@ -126,12 +126,21 @@ function seaGlass(T,ocean,material){
    float c=texture2D(oceanMap,vec2(u*1.8-a*.72,.43+a*.48)).b;
    float e=texture2D(oceanMap,vec2(u*4.26+.6*a,.67+a*.23)).b;
    float bands=pow(max(0.,.63*b+.32*c+.21*e-.265),2.);
-   float beam=exp(-2.*abs(u))*smoothstep(.0,.94,st.y);
+   float beam=exp(-1.68*abs(u))*smoothstep(.0,.94,st.y);
    float pool=exp(-dot(vec2(x,h-.22),vec2(x,h-.22))*13.);
    vec3 light=vec3(.115,.83,.94)*(beam*(.12+bands*2.1)+pool*.21);
+   float haze=exp(-abs(x)*8.2)*smoothstep(.2,.9,st.y);
+   float streak=pow(max(.0,b*.64+c*.4+e*.23-.51),3.);
+   light+=vec3(.14,.83,1.)*streak*haze*5.;
+   vec2 spot=vec2((st.x-sun)*aspect,st.y-.858);
+   float glint=texture2D(oceanMap,vec2(a*.81,seconds*.041)).b;
+   light+=vec3(.95,.94,.69)*(.31+.37*glint)*exp(-dot(spot,spot)*185.);
+   light+=vec3(.06,.27,.49)*exp(-abs(spot.y)*307.-abs(spot.x)*4.)*glint;
    light+=vec3(.75,.96,1.)*exp(-65.*(x*x+(h-.19)*(h-.19)))*.26;
    light*=mix(vec3(1.),vec3(.79,.39,.81),night);
+   float blue=smoothstep(.59,.91,dive);
    light+=vec3(.16,.16,.59)*dive*dive*(.27+.61*beam);
+   light+=blue*vec3(.22,.015,.59)*(.36+.61*exp(-dot(st-vec2(.8,.44),st-vec2(.8,.44))*7.));
    gl_FragColor=vec4(light*2.75,.34*(1.-.73*dive));
   }`,{transparent:true,depthTest:false,depthWrite:false,forceSinglePass:true,blending:T.AdditiveBlending})
  layer(new T.PlaneGeometry(1,1),shafts,-4)

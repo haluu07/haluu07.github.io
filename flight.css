@@ -17,12 +17,12 @@
 }
 @keyframes warp{0%{opacity:1}30%{opacity:.98}100%{opacity:0}}
 @keyframes lift{to{opacity:0;transform:translateY(20px)}}
-@keyframes focus-in{from{opacity:0;transform:translateY(26px) rotateX(-40deg);filter:blur(8px)}}
-@keyframes takeoff{from{opacity:.1;transform:scale(.51) rotate(-23deg)}}
+@keyframes focus-in{from{opacity:0;transform:translateY(26px) rotateX(-24deg)}}
+@keyframes takeoff{from{opacity:.18}}
 @keyframes slide-in{from{opacity:0;transform:translateY(-20px)}}
 #flight.leaving{animation:warp .51s forwards;pointer-events:none}
 .leaving .signature,.leaving #skip{animation:lift .23s both}
-.arriving .artwork{animation:takeoff 1.25s var(--ease) both}
+.arriving .artwork{animation:takeoff .74s var(--ease) both}
 .arriving header{animation:slide-in .68s .28s var(--ease) both}
 .arriving h1{perspective:700px}
 .arriving h1 span,.arriving .copy>:not(h1),.arriving .hero .base,.arriving .chooser{animation:focus-in .82s var(--ease) both;animation-delay:var(--cue,.21s);transform-origin:50% 100%}

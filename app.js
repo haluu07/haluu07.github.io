@@ -67,11 +67,10 @@ document.addEventListener('keydown',e=>{
   menu(false)
   $('#burger').focus({preventScroll:true})
  }
- if(!modal.open&&e.key==='/'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();location.hash='terminal'}
+ if(!modal.open&&!document.body.classList.contains('watching')&&e.key==='/'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();location.hash='terminal'}
 })
 controls()
 const scene=orbits(()=>motion)
-window.addEventListener('landed',scene.restart)
 $('#replay').onclick=()=>flight.play(true)
 $('.prev').ariaLabel=t('Màu trước','Previous colour')
 $('.next').ariaLabel=t('Màu tiếp theo','Next colour')

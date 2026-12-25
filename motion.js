@@ -25,6 +25,14 @@ const clamp01=value=>Math.min(1,Math.max(0,value))
 const easeOut=p=>1-(1-p)**2
 const all=selector=>[...document.querySelectorAll(selector)]
 const home=$('#home'),gallery=$('.gallery')
+// Project imagery becomes relevant after the career sequence.
+const coverObserver=new IntersectionObserver(([entry])=>{
+ if(entry.isIntersecting){
+  gallery.parentElement.classList.add('has-covers')
+  coverObserver.disconnect()
+ }
+},{rootMargin:'1100px 0px'})
+coverObserver.observe(gallery)
 function sceneFor(el,span,paint,lag=0){
  scrollScenes.push({el,span,paint,lag,top:0,last:-1,owner:el.closest('a,button')||el})
 }
@@ -36,7 +44,7 @@ function lift(el,p,amount=32){
 for(const el of all('.over,.index-count,.views,.identity,.end small,.end .actions')){
  sceneFor(el,.18,p=>lift(el,p,22))
 }
-for(const heading of all('h2')){
+for(const heading of all('main h2, footer h2')){
  // Keep the original word boundaries for both languages and screen readers.
  const words=[]
  const parts=heading.textContent.split(/(\s+)/).map(token=>{
@@ -95,7 +103,7 @@ cityReady.then(view=>{
  revealModel($('#town'),view)
  layoutChanged()
 })
-let skillView
+let skillView,navStops,timelineTop,heights,stops
 let pending=false,dirty=true,homeHeight=0,limit=0,isGrid=false
 function measureScenes(){
  dirty=false
@@ -103,6 +111,12 @@ function measureScenes(){
   const section=$('#skills')
   skillView.top=section.offsetTop;skillView.height=section.offsetHeight
  }
+ // Layout reads stay in the measurement pass. During a dive only the
+ // scroll offset changes, even when individual job titles move in depth.
+ navStops=navLinks.map(a=>$(a.hash).getBoundingClientRect().top+scrollY)
+ timelineTop=timeline.getBoundingClientRect().top+scrollY
+ heights=jobs.map(item=>item.offsetHeight)
+ stops=jobs.map((item,k)=>item.offsetTop+heights[k]*(innerWidth<=760?.5:.45))
  limit=html.scrollHeight-innerHeight
  homeHeight=home.offsetHeight
  isGrid=!gallery.matches('.rows,.feature')&&innerWidth>760
@@ -129,14 +143,11 @@ function trackPage(){
  pending=false
  if(dirty)measureScenes()
  const y=Math.max(0,window.scrollY),h=innerHeight
- const section=navLinks.filter(a=>$(a.hash).getBoundingClientRect().top<=h*.42).at(-1)
- const box=timeline.getBoundingClientRect()
+ const section=navLinks[navStops.findLastIndex(top=>top<=y+h*.42)]
  const progress=clamp01(y/Math.max(1,limit))
  const mobile=innerWidth<=760
  const pinned=motion&&innerWidth>=940&&h>=650
- const heights=jobs.map(item=>item.offsetHeight)
- const stops=jobs.map((item,k)=>item.offsetTop+heights[k]*(mobile ? .5 : .45))
- const readPos=h*(mobile ? .55 : .51)-box.top
+ const readPos=y+h*(mobile ? .55 : .51)-timelineTop
  const i=stops.reduce((best,y,k)=>Math.abs(y-readPos)<Math.abs(stops[best]-readPos)?k:best,0)
  if(career.firstElementChild.textContent!==dates[i])career.firstElementChild.textContent=dates[i]
  const active=readPos<stops[1]?0:1
@@ -170,7 +181,7 @@ function trackPage(){
   el.style.transform=f?'perspective(1150px) translateZ('+(-250*tilt)+'px) rotateX('+(13*tilt)+'deg)':''
   el.style.opacity=f?String(1-f*f):''
  })
- if(!modal.open)scene.seek(progress,clamp01(y/Math.max(1,homeHeight*1.02)))
+ if(!modal.open&&!document.body.classList.contains('watching'))scene.seek(progress,clamp01(y/Math.max(1,homeHeight*1.02)))
  $('#gauge').style.setProperty('--visibility',clamp01((y-h*.52)/(h*.3))*clamp01((limit-y)/(h*.34)))
  const focused=document.activeElement?.matches(':focus-visible')?document.activeElement:null
  const atEnd=limit-y
@@ -291,9 +302,7 @@ function skillModel(){
    [1.65*(u-.5),.28*sin(a*1.4+b*.8)+.1*cos(2*b),1.3*(v-.5)]
   ]
  }
- const forms=Array.from({length:count},(_,i)=>surface(i))
- const dots=forms.map(f=>f[0].slice())
- const projected=dots.map(()=>[0,0,0])
+ let forms,dots,projected
  let target=0, w, h, frame, last=0, time=0, cursorX=0, cursorY=0, visible=false
  function select(index){
   target=index
@@ -304,7 +313,18 @@ function skillModel(){
   refresh(true)
  }
  function draw(mix){
-  if(!w||!h)return
+  if(!visible||!w||!h)return
+  const scale=Math.min(2,devicePixelRatio)
+  const width=Math.round(w*scale),height=Math.round(h*scale)
+  if(canvas.width!==width||canvas.height!==height){
+   canvas.width=width;canvas.height=height
+   context.setTransform(scale,0,0,scale,0,0)
+  }
+  if(!forms){
+   forms=Array.from({length:count},(_,i)=>surface(i))
+   dots=forms.map(f=>f[0].slice())
+   projected=dots.map(()=>[0,0,0])
+  }
   const g=context, unit=Math.min(h,w)*.482
   g.clearRect(0,0,w,h)
   g.globalCompositeOperation=day?'source-over':'lighter'
@@ -368,13 +388,10 @@ function skillModel(){
   }else draw(1)
  }
  new ResizeObserver(()=>{
-  const scale=Math.min(2,devicePixelRatio)
   w=control.clientWidth;h=control.clientHeight
-  canvas.width=w*scale;canvas.height=h*scale
-  context.setTransform(scale,0,0,scale,0,0)
   refresh()
  }).observe(control)
- new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh()}).observe(control)
+ new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh()},{rootMargin:'450px'}).observe(control)
  categories.forEach((row,i)=>{
   const btn=row.querySelector('button')
   row.onpointerenter=e=>{if(e.pointerType==='mouse')select(i)}
@@ -414,6 +431,7 @@ async function listen(enabled){
   try{await ambience.play()}catch{listening=false}
  }else ambience.pause()
  sound.setAttribute('aria-pressed',String(listening))
+ window.dispatchEvent(new Event('listenchange'))
  sound.title=sound.querySelector('span').textContent=listening?t('Tắt âm thanh','Mute sound'):t('Bật âm thanh dưới nước','Enable underwater sound')
 }
 sound.onclick=()=>listen(!listening)

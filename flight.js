@@ -25,13 +25,13 @@ const flight = (() => {
   const clamp = n => min(1, max(0, n))
   let pale
   let w, h, r, frame, timeout, cleanup, start, end, replay, ready = false
-  let previous = -1
+  let previous = -1, painted = -100
   function resize() {
     w = layer.clientWidth
     h = layer.clientHeight
     r = min(w * .232, h * .168, 155)
     layer.style.setProperty('--radius', r + 'px')
-    const ratio = min(devicePixelRatio, 1.6)
+    const ratio = min(devicePixelRatio, 1.5, Math.sqrt(1550000 / max(1,w*h)))
     canvas.width = Math.round(w * ratio)
     canvas.height = Math.round(h * ratio)
   }
@@ -97,6 +97,11 @@ const flight = (() => {
     ctx.restore()
   }
 
+  // Sample the fixed ring once, then rotate its harmonics each frame.
+  const ring=Array.from({length:101},(_,j)=>{
+    const a=j*tau/100
+    return {x:cos(a),y:sin(a),s:sin(a*3),c:cos(a*3),s2:sin(a*2),c2:cos(a*2)}
+  })
   function draw(time, p, jump) {
     if (!w || !h) return
     // Clear the full bitmap before moving the origin in CSS pixels.
@@ -120,19 +125,19 @@ const flight = (() => {
     ctx.save()
     ctx.rotate(-.66 + time*.00048)
     const breadth = .2 + .8*(1-pow(1-p,3))
-    for(let i=0;i<60;i++){
-      const f=i/60,twist=f*tau+time*.0013
+    const wave=cos(time*.0017),shift=sin(time*.0017)
+    for(let i=0;i<40;i++){
+      const twist=i*tau/40+time*.0013
+      const ct=cos(twist),st=sin(twist),height=.84+.11*ct
       ctx.beginPath()
-      for(let j=0;j<=144;j++){
-        const a=j*tau/144, strand=3*a+twist
-        const distance=1.46+(.28*sin(strand)+.21*cos(a*2-time*.0017))*breadth
-        const x=cos(a)*r*distance
-        const y=sin(a)*r*distance*(.84+.11*cos(twist))
-        ctx.lineTo(x,y)
+      for(const point of ring){
+        const bend=.28*(point.s*ct+point.c*st)+.21*(point.c2*wave+point.s2*shift)
+        const distance=r*(1.46+bend*breadth)
+        ctx.lineTo(point.x*distance,point.y*distance*height)
       }
       ctx.lineWidth=(i%10===0?1.55:.8)
-      ctx.strokeStyle=pale?(i<30?'#70fffa':'#69a5ff'):(i<30?'#8feaff':'#7778ff')
-      ctx.globalAlpha=(i%10===0?.48:.15)*breadth
+      ctx.strokeStyle=pale?(i<20?'#70fffa':'#69a5ff'):(i<20?'#8feaff':'#7778ff')
+      ctx.globalAlpha=(i%10===0?.53:.21)*breadth
       ctx.stroke()
     }
     ctx.restore()
@@ -164,7 +169,7 @@ const flight = (() => {
   function tick(now) {
     if (!start) start = now
     const elapsed = now - start
-    const p = min(ready ? 1 : .94, 1-pow(1-clamp(elapsed/1140),1.32))
+    const p = min(ready ? 1 : .94, 1-pow(1-clamp(elapsed/930),1.32))
     if (p===1 && !end) {
       end = now
       layer.classList.add('leaving')
@@ -182,7 +187,7 @@ const flight = (() => {
       meter.style.transform = 'scaleX(' + p + ')'
       previous = count
     }
-    draw(elapsed,p,jump)
+    if(now-painted>=15){draw(elapsed,p,jump);painted=now}
     frame = requestAnimationFrame(tick)
   }
   function stop() {
@@ -229,7 +234,7 @@ const flight = (() => {
   if (!paused && !reduce.matches && !switching && !location.hash && navigation?.type !== 'back_forward') play()
   function prepare() {
     const assets = [...document.querySelectorAll('.portrait img')].map(img => img.decode())
-    Promise.allSettled([...assets, document.fonts.ready]).then(() => { ready = true })
+    Promise.race([Promise.allSettled([...assets,document.fonts.ready,scene.ready]),new Promise(resolve=>setTimeout(resolve,1120))]).then(() => { ready = true })
     if (scrollY > 12) stop()
   }
   return {play, stop, prepare, get active() {return !layer.hidden}}

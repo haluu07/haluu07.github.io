@@ -53,7 +53,7 @@
 <main>
  <div id="sky" aria-hidden="true"></div>
  <div id="gauge" aria-hidden="true"><span>00.0</span> m<div><i></i></div></div>
- <div id="orbit" aria-hidden="true">
+ <div id="orbit" class="starting" aria-hidden="true">
   <div class="artwork">
    <div class="poster"></div>
    <canvas></canvas>
@@ -71,7 +71,8 @@
     <p class="intro" data-en="I build backends and AI tools to detect plant diseases and turn slides into narrated lessons.">Mình xây dựng hệ thống backend và ứng dụng AI, từ nhận diện bệnh cây đến tạo video bài giảng.</p>
     <div class="actions">
      <a class="button primary" href="#projects"><span data-en="Explore work">Xem dự án</span><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19h14V5"/></svg></a>
-     <a class="reel-link" href="#reel"><i><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8z"/></svg></i><span data-en="Play showreel">Xem video</span></a>
+     <button id="screening" class="reel-link" type="button" aria-haspopup="dialog"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4v16l13-8z"/></svg></i><span data-en="Play 3D film">Xem phim 3D</span><small>00:42</small></button>
+
     </div>
    </div>
    <div class="dock">
@@ -119,6 +120,7 @@
     <button id="rows" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
    </div>
   </div>
+  <a class="reel-link" href="#reel"><i><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8z"/></svg></i><span data-en="Project reel">Video dự án</span></a>
   <div class="gallery feature"></div>
  </section>
  <section class="wrap block split" id="skills">
@@ -146,6 +148,23 @@
  <div class="base"><a href="#home">Lưu Thế Hà ↑</a><span class="rule"></span><!-- offline --><a href="#terminal">HALUU OS</a></div>
  </div>
 </footer>
+<section id="cinema" hidden role="dialog" aria-modal="true" aria-labelledby="movieName">
+ <div class="film-top">
+  <span id="movieName"><img src="art/logo.svg" alt="" width="30" height="30"> HALUU07 <i></i> <span data-en="The dive">Chuyến lặn</span></span>
+  <button id="leaveFilm" type="button"></button>
+ </div>
+ <div class="film-body">
+  <div class="frame-caption"><small></small><h2></h2><p></p></div>
+  <div class="transport">
+   <button id="filmPlay" type="button"></button>
+   <time>00:00</time>
+   <input type="range" id="playhead" min="0" max="42" step="0.01" value="0" aria-label="Vị trí trong phim">
+   <time>00:42</time>
+   <button id="filmAudio" type="button"></button>
+   <button id="filmFull" type="button"></button>
+  </div>
+ </div>
+</section>
 <dialog aria-labelledby="title">
  <div class="bar"><b id="title"></b><div class="tools"><button id="expand"></button><button id="close"></button></div></div>
  <div id="content"></div>
@@ -153,8 +172,10 @@
 <script src="vendor/three.js"></script>
 <script src="city.js"></script>
 <script src="water.js"></script>
+<script src="ocean.js"></script>
 <script src="orbit.js"></script>
 <script src="app.js"></script>
 <script src="motion.js"></script>
+<script src="cinema.js"></script>
 </body>
 </html>
