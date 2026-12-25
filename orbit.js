@@ -1,3 +1,79 @@
+// The last few metres of water pass in front of the content. Use the same
+// sun projection, dive distance and clock as the reef, including on rewind.
+function nearWater(canvas){
+ const g=canvas.getContext('2d')
+ if(!g)return ()=>{}
+ const {sin,cos,min,sqrt,PI}=Math
+ const fraction=n=>n-Math.floor(n)
+ const motes=Array.from({length:96},(_,i)=>({
+  a:i*2.39996,r:sqrt(fraction(i*.618+.13)),z:fraction(i*.75488),
+  bubble:i%13===3
+ }))
+ // Cache the soft edge of each light shaft and particle. Blit with affine
+ // transforms into a low-resolution transparent buffer, never read WebGL back.
+ function sprite(size,paint){
+  const c=document.createElement('canvas')
+  c.width=c.height=size
+  const ctx=c.getContext('2d')
+  paint(ctx,size)
+  return c
+ }
+ const shafts=['108,245,255','157,169,255'].map(color=>sprite(128,(ctx,s)=>{
+  const ray=ctx.createLinearGradient(0,0,s,0)
+  for(const [x,a] of [[0,0],[.32,.45],[.48,1],[.62,.62],[1,0]])ray.addColorStop(x,'rgba('+color+','+a+')')
+  ctx.fillStyle=ray
+  ctx.beginPath();ctx.moveTo(.41*s,0);ctx.lineTo(.59*s,0);ctx.lineTo(s,s);ctx.lineTo(0,s);ctx.fill()
+  ctx.globalCompositeOperation='destination-in'
+  const falloff=ctx.createLinearGradient(0,0,0,s)
+  falloff.addColorStop(0,'white');falloff.addColorStop(.38,'#ffffff74');falloff.addColorStop(1,'#fff0')
+  ctx.fillStyle=falloff;ctx.fillRect(0,0,s,s)
+ }))
+ const spark=sprite(32,ctx=>{
+  const light=ctx.createRadialGradient(16,16,0,16,16,16)
+  for(const [x,c] of [[0,'#f4ffff'],[.12,'#acfcffcf'],[.3,'#93eeff54'],[1,'#87ccff00']])light.addColorStop(x,c)
+  ctx.fillStyle=light;ctx.fillRect(0,0,32,32)
+ })
+ const bubble=sprite(48,ctx=>{
+  ctx.strokeStyle='#b6faff66';ctx.lineWidth=2
+  ctx.beginPath();ctx.ellipse(24,24,19,17,.22,0,2*PI);ctx.stroke()
+  ctx.strokeStyle='#ecffff';ctx.lineWidth=4;ctx.lineCap='round'
+  ctx.beginPath();ctx.arc(24,24,15,3.94,4.49);ctx.stroke()
+  ctx.drawImage(spark,12,24,24,20)
+ })
+ let last=-1,depth=-1,mode
+ return (w,h,t,d,sun,pan,tilt,day)=>{
+  const scale=min(1,sqrt(420000/(w*h)))
+  const width=Math.floor(w*scale),height=Math.floor(h*scale)
+  if(canvas.width!==width||canvas.height!==height){
+   canvas.width=width;canvas.height=height
+  }else if(mode===day&&depth===d&&t-last<.032)return
+  last=t;depth=d;mode=day
+  g.resetTransform();g.clearRect(0,0,width,height)
+  // Project a fan just above the surface, along the shader's -.34 slope.
+  for(let i=0;i<9;i++){
+   const a=i*7.59+d*3.6
+   const slope=-.34+.115*(i-4)+.032*sin(t*.49+a)
+   const size=(.08+.22*fraction(i*.721))*h
+   const x=sun*w+(.024*(i-4)+.012*cos(t*.36+a))*h
+   g.setTransform(scale,0,slope*scale,scale,x*scale,-.13*h*scale)
+   g.globalAlpha=(.076+.035*sin(a+t*.72))*(1-.56*d)
+   g.drawImage(shafts[day?0:1],-size/2,0,size,h*1.12)
+  }
+  g.setTransform(scale,0,0,scale,0,0)
+  const count=min(motes.length,Math.ceil(w*h/11500))
+  for(let i=0;i<count;i++){
+   const {a,z,r,bubble:isBubble}=motes[i]
+   const p=fraction(z+d*4.8),k=.59+p*p*.94
+   const x=w*(.5+k*r*cos(a)*.96)+h*(.033*sin(t*.41+a+d*14)-pan*.035*k)
+   const y=h*(fraction(.5+k*r*sin(a)*.94-t*(isBubble?.052:.012)-tilt*.025*k+d*.8)*1.16-.08)
+   const size=(isBubble?15:i%7?8:30)*k
+   if(x < -size||x > w+size)continue
+   g.globalAlpha=p*(1-p)*(1.42+.57*cos(a+t))*(isBubble||i%7?1:.46)
+   g.drawImage(isBubble?bubble:spark,x-size/2,y-size/2,size,size)
+  }
+ }
+}
+
 // Scroll sets the camera path. Surface light has a separate, pausable clock.
 function orbits(isMoving){
  const root=document.querySelector('#orbit')
@@ -14,6 +90,7 @@ function orbits(isMoving){
  const ready=new Promise(resolve=>{resolveReady=resolve})
  let width,height,quality=1,pan=0,tilt=0,aimX=0,aimY=0,cinema=0,entry=0
  let worker,busy=false,queued=null,expiry,blob,filmPaused=false
+ let foreground
  function resize(){
   width=max(1,root.clientWidth);height=max(1,root.clientHeight)
   draw()
@@ -35,7 +112,12 @@ function orbits(isMoving){
   if(document.hidden)return
   if(stage&&!lost){
    const scale=min(devicePixelRatio,1.55,1880/width,Math.sqrt(1720000/(width*height)))*quality
-   const state={width,height,scale,scroll,part,spin,waterTime,shape,day,dx,dy,pan,tilt,cinema,entry}
+   const sunX=.74-.39*ease((scroll-.04)/.34)+.24*ease((scroll-.54)/.46)
+   if(!cinema&&!flight.active){
+    foreground??=nearWater(document.querySelector('#shallows'))
+    foreground(width,height,waterTime,scroll,sunX,pan,tilt,day)
+   }
+   const state={width,height,scale,scroll,part,spin,waterTime,shape,day,dx,dy,pan,tilt,cinema,entry,sunX}
    if(worker){
     // At most one frame in flight. Fast wheel input replaces the pending
     // state instead of building a queue of obsolete camera positions.

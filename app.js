@@ -237,8 +237,8 @@ $('.gallery').innerHTML=Object.keys(copy).map((key,i)=>{
  const [name,,stack]=projects[key]
  return `<a class="work" href="#${key}"><div class="screen">
   <div class="preview" role="img" aria-label="${t('Ảnh minh họa','Illustrated cover')} · ${name}"></div>
-  <i></i><span>${icon('play')}</span><div class="elapsed"></div>
- </div><h3><span class="folio" aria-hidden="true">0${i+1}</span>${name} ${icon('external')}</h3><p>${copy[key]}</p><div class="tags">${stack.split(' · ').map(s=>'<span>'+s+'</span>').join('')}</div></a>`
+  <i></i><div class="elapsed"></div>
+ </div><h3><span class="folio" aria-hidden="true">0${i+1}</span><span class="project-name">${name}</span> ${icon('external')}</h3><p>${copy[key]}</p><div class="tags">${stack.split(' · ').map(s=>'<span>'+s+'</span>').join('')}</div></a>`
 }).join('')
 $('.skill-list').innerHTML=tech.map(([name,...items])=>`<section><h3><button type="button">${name}</button></h3><div class="tags">${items.map(n=>'<span>'+n+'</span>').join('')}</div></section>`).join('')
 $('.award-list').innerHTML=awards.map(([,title,where,medal],i)=>{
@@ -251,7 +251,7 @@ document.querySelectorAll('.screen').forEach(card=>{
   if(!motion||e.pointerType==='touch'||$('.gallery').classList.contains('rows'))return
   const box=card.getBoundingClientRect(),x=(e.clientX-box.left)/box.width,y=(e.clientY-box.top)/box.height
   card.style.setProperty('--u',x*100+'%');card.style.setProperty('--v',y*100+'%')
-  card.style.transform='perspective(950px) rotateX('+((.5-y)*10)+'deg) rotateY('+((x-.5)*12)+'deg) translateZ(8px)'
+  card.style.transform='perspective(1100px) rotateX('+((.5-y)*5)+'deg) rotateY('+((x-.5)*6)+'deg)'
  }
  card.onpointerleave=()=>card.style.transform=''
 })

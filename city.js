@@ -18,7 +18,9 @@ function mountCity(root,{days},t){
  // Reserve the full caption before observers measure the mobile layout.
  updateLabel()
  const clamp=(v,min,max)=>Math.max(min,Math.min(v,max))
- const colors=[['#26345b','#192747','#131e38'],['#708cfe','#485ce7','#353baf'],['#83bcff','#5384ff','#4751e2'],['#9de7ff','#56c2ff','#446dff'],['#e0ffff','#84eaff','#5b8eff']]
+ // Keep occluded floors out of the composite. Water attenuates the
+ // silhouette once, after the roofs and all visible faces are drawn.
+ const colors=[['#155271','#0c3854','#082c49'],['#5fcedd','#267f9e','#12496b'],['#72f5f6','#35bbd2','#166596'],['#b4fff3','#5bd7e8','#3981b9'],['#edfffa','#8cfff3','#5eace8']]
  let near=false
  function draw(){
   if(!near||!w||!h)return
@@ -34,7 +36,6 @@ function mountCity(root,{days},t){
   const poly=(arr,color)=>{
    g.fillStyle=color;g.beginPath();arr.forEach(([x,y])=>g.lineTo(x,y));g.closePath();g.fill()
   }
-  for(let j=0;j<76;j++){g.fillStyle='#b8d6ff66';g.fillRect(w*(j*.381%1),h*(j*.173%1),1.2,1.2)}
   const order=[...cells].sort((a,b)=>(a.x-b.x)*sa+(a.z-b.z)*ca)
   points=[]
   for(const cell of order){
@@ -42,7 +43,7 @@ function mountCity(root,{days},t){
    const delay=.38*cell.i/cells.length
    const step=clamp((progress-delay)/(1-delay),0,1)
    const growth=step*step*(3-2*step)
-   const color=colors[level],height=.08+(cell.h-.08)*growth,r=n?.406:.464
+   const color=colors[level],height=.08+(cell.h-.08)*growth,r=n?.406:.39
    const corners=[[-r,-r],[r,-r],[r,r],[-r,r]]
    const top=corners.map(([a,b])=>convert(x+a,z+b,height))
    const mid=convert(x,z,height)

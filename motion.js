@@ -61,21 +61,21 @@ for(const heading of all('main h2, footer h2')){
   words.forEach((word,i)=>{
    const q=clamp01(p*1.48-.48*i/Math.max(1,words.length-1))
    const f=(1-q)**2
-   word.style.transform=q===1?'':'perspective(600px) translateY('+(111*f)+'%) rotateX('+(-50*f)+'deg)'
+   word.style.transform=q===1?'':'perspective(800px) translate3d('+(f*.35)+'em,'+(f*.65)+'em,'+(-180*f)+'px) rotateX('+(-15*f)+'deg)'
    word.style.opacity=q===1?'':String(q)
   })
  })
 }
 for(const [i,link] of all('.work').entries()){
  const screen=link.querySelector('.screen'),preview=link.querySelector('.preview')
- sceneFor(screen,.40,p=>{
+ sceneFor(screen,.40,(p,exit)=>{
   const f=(1-p)**2
-  // The frame opens while the cover settles from a closer crop.
+  // Project the illustration out of the haze. The edge stays diffuse at
+  // every depth, including when scrolling back through the gallery.
   const side=(i%2?1:-1)
-  link.style.transform=p===1||!gallery.classList.contains('feature')?'':'perspective(1350px) translateZ('+(-170*f)+'px) rotateY('+(side*22*f)+'deg) rotateX('+(18*f)+'deg)'
-  screen.style.clipPath=p===1?'':'inset(0 '+(f*13)+'% '+(f*90)+'% round '+(13+f*27)+'px)'
-  screen.style.opacity=p===1?'':String(Math.min(1,p*3))
-  preview.style.transform=p===1?'':'scale('+(1+.22*f)+') translate('+(side*f*4)+'%, '+(-f*5)+'%)'
+  const drift=f-exit*exit*.32
+  screen.style.opacity=p===1&&!exit?'':String((1-f)*(1-exit*exit))
+  preview.style.transform=drift?'perspective(1100px) translate3d('+(side*drift*9)+'%,'+(drift*8)+'%,'+(-240*drift)+'px) rotateY('+(side*14*drift)+'deg)':''
  },i%2 ? .052 : 0)
 }
 for(const el of all('.work h3,.work p,.skill-list h3,.award')){
@@ -131,6 +131,7 @@ function measureScenes(){
    node=node.offsetParent
   }
   item.top=y
+  item.imageCenter=item.el.matches('.screen') ? y+item.el.offsetHeight/2 : null
   item.last=-1
  }
 }
@@ -197,9 +198,13 @@ function trackPage(){
   const travel=y+lead-item.top
   const focusedHere=focused&&(item.owner===focused||item.el.contains(focused))
   const p=!motion||focusedHere?1:clamp01(Math.max(travel/span,1-atEnd/span))
-  if(p===item.last)continue
+  // As the lens passes an image, lift it out of the reading area. Leave
+  // focused links, paused effects and every other scene fully visible.
+  const exit=item.imageCenter!==null&&motion&&!focusedHere?clamp01((y+.34*h-item.imageCenter)/(.47*h)):0
+  if(p===item.last&&exit===item.exit)continue
   item.last=p
-  item.paint(p)
+  item.exit=exit
+  item.paint(p,exit)
  }
 }
 window.addEventListener('scroll',scheduleScroll,{passive:true})
@@ -266,6 +271,9 @@ for(const link of document.querySelectorAll('.work')){
  }
 }
 document.addEventListener('visibilitychange',releasePreview)
+// Never let a preview triggered by a stationary cursor follow the reader
+// into the next scene. A fresh hover can start it again after scrolling.
+window.addEventListener('scroll',releasePreview,{passive:true})
 window.addEventListener('preferences',()=>{
  if(modal.open||!motion)releasePreview()
  if(!modal.open||modal.dataset.app==='terminal'){

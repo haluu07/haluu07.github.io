@@ -590,6 +590,7 @@ async function createOcean(canvas,devicePixelRatio){
   group.setAttribute('position',new T.Float32BufferAttribute(sparks,3))
   const current=new T.Points(group,water.material(`
    varying vec3 tint;
+   varying float energy;
    void main(){
     vec3 p=position;
     float phase=p.z*1.8+seconds*.42;
@@ -598,21 +599,23 @@ async function createOcean(canvas,devicePixelRatio){
     float pulse=pow(.5+.5*sin(seconds*1.67+id*47.+p.z),3.);
     vec4 q=modelViewMatrix*vec4(p,1.);
     float dist=max(.1,-q.z);
-    tint=mix(vec3(.44,.27,1.),vec3(.04,1.,.98),id)*(.21+pulse)*smoothstep(.5,2.,dist)*(1.-smoothstep(6.,13.,dist));
+    tint=mix(vec3(.44,.27,1.),vec3(.04,1.,.98),id);
+    energy=(.21+pulse)*smoothstep(.5,2.,dist)*(1.-smoothstep(6.,13.,dist));
     gl_Position=projectionMatrix*q;
     gl_PointSize=clamp((28.+id*id*113.)/dist,2.,62.);
    }`,`varying vec3 tint;
+   varying float energy;
    void main(){
     vec2 p=gl_PointCoord-.5;
     float r=dot(p,p);
-    gl_FragColor=vec4(tint,.19*exp(-25.*r)+.91*exp(-420.*r));
+    gl_FragColor=vec4(tint,energy*(.19*exp(-25.*r)+.91*exp(-420.*r)));
    }`,{transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
   current.renderOrder=6
   current.frustumCulled=false
   ocean.add(current)
   const distance=vec()
   let resolution=''
-  function draw({width,height,scale,scroll,part,spin,waterTime,shape,day,dx,dy,pan,tilt,cinema,entry}){
+  function draw({width,height,scale,scroll,part,spin,waterTime,shape,day,dx,dy,pan,tilt,cinema,entry,sunX}){
    const size=width+'x'+height+'@'+scale
    if(resolution!==size){
     resolution=size
@@ -622,7 +625,7 @@ async function createOcean(canvas,devicePixelRatio){
    const d=scroll*59, mobile=width<530||(width<761&&height>530)
    const start=ease(part)
    epoch.value=scroll*32+spin*.26
-   water.update(waterTime,scroll,eye.aspect)
+   water.update(waterTime,scroll,eye.aspect,sunX)
    night.value=day?0:1
    version.value=shape
    const lo=offsets[max(0,Math.floor(d)-3)],hi=offsets[Math.ceil(d)+21]

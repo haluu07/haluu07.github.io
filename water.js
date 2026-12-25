@@ -33,10 +33,10 @@ function seaGlass(T,ocean,material){
  map.magFilter=T.LinearFilter
  map.minFilter=T.LinearMipmapLinearFilter
  map.needsUpdate=true
- const optics={oceanMap:{value:map},seconds:{value:0},dive:{value:0},aspect:{value:1}}
+ const optics={oceanMap:{value:map},seconds:{value:0},dive:{value:0},aspect:{value:1},sunX:{value:.74}}
  const shared=`
  uniform sampler2D oceanMap;
- uniform float seconds,dive,aspect;
+ uniform float seconds,dive,aspect,sunX;
  vec2 slope(vec2 p){
   vec2 a=texture2D(oceanMap,p+seconds*vec2(-.031,.012)).rg;
   vec2 b=texture2D(oceanMap,mat2(.83,.56,-.56,.83)*p*1.74+seconds*vec2(.022,.034)).gr;
@@ -98,7 +98,7 @@ function seaGlass(T,ocean,material){
    vec3 N=normalize(tilt+vec3(ripples.x,0.,ripples.y)*.95);
    float incidence=dot(ray,N);
    float windowLight=smoothstep(.46,.71,incidence);
-   vec2 sun=vec2(.74-.39*smoothstep(.04,.38,dive)+.24*smoothstep(.54,1.,dive),.954);
+   vec2 sun=vec2(sunX,.954);
    vec2 offset=(st-sun)*vec2(aspect*.77,1.55);
    float shaft=exp(-6.*dot(offset,offset));
    float glitter=pow(max(0.,incidence),7.);
@@ -117,7 +117,7 @@ function seaGlass(T,ocean,material){
  `,`
   varying vec2 st;
   void main(){
-   float sun=.74-.39*smoothstep(.04,.38,dive)+.24*smoothstep(.54,1.,dive);
+   float sun=sunX;
    float h=1.13-st.y;
    float x=(st.x-sun)*aspect+.34*h;
    float u=x/(h+.21);
@@ -144,7 +144,7 @@ function seaGlass(T,ocean,material){
    gl_FragColor=vec4(light*2.75,.34*(1.-.73*dive));
   }`,{transparent:true,depthTest:false,depthWrite:false,forceSinglePass:true,blending:T.AdditiveBlending})
  layer(new T.PlaneGeometry(1,1),shafts,-4)
- return {material:opticsMaterial,update(t,progress,ratio){
-  optics.seconds.value=t;optics.dive.value=progress;optics.aspect.value=ratio
+ return {material:opticsMaterial,update(t,progress,ratio,sunX){
+  optics.seconds.value=t;optics.dive.value=progress;optics.aspect.value=ratio;optics.sunX.value=sunX
  }}
 }
