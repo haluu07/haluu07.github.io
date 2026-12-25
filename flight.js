@@ -170,9 +170,11 @@ const flight = (() => {
 
   function tick(now) {
     if (!start) start = lastTick = now
-    // Avoid racing through a label after a long first paint. Bound the
-    // catch-up so a slow device waits at most another 300 ms for the dial.
-    elapsed = max(now-start-300, elapsed+min(100,now-lastTick))
+    // A stalled first paint must not skip a label. Cap each step and
+    // recover longer delays gradually once frames are flowing again.
+    const dt = now-lastTick
+    const lag = lastTick-start-elapsed
+    elapsed += min(100, dt*(lag>300 ? 1.2 : 1))
     lastTick = now
     const u = clamp(elapsed / dialMs)
     const p = min(ready ? 1 : .94, u - .28 * sin(tau * u) / tau)
